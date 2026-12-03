@@ -50,6 +50,16 @@ function so_tien(nguon: Record<string, unknown>, khoa: string, mac_dinh = 0): nu
   return Math.round(n);
 }
 
+/** So nguyen KHONG AM hoac null (bo trong = chua co so lieu) — so chuyen keo xe / so xe / so video. */
+function so_nguyen_hoac_null(nguon: Record<string, unknown>, khoa: string): number | null {
+  const v = nguon[khoa];
+  if (v === undefined || v === null || v === '') return null;
+  const n = Number(v);
+  if (!Number.isInteger(n)) throw new LoiDauVao(`Trường ${khoa} phải là số nguyên.`);
+  if (n < 0) throw new LoiDauVao(`Trường ${khoa} không được âm.`);
+  return n;
+}
+
 /**
  * Mo mot dong chinh sach phu cap cho mot nguoi, dong dong cu lai neu co.
  *
@@ -1608,11 +1618,15 @@ export async function tuyen_luong(app: FastifyInstance): Promise<void> {
     await thuc_thi(
       `update phieu_luong_cny set
          thuong = $2, phu_cap_khac = $3, tru_khac = $4, ly_do_tru_khac = $5,
-         ghi_chu = $6, sua_boi = $7, sua_luc = now()
+         ghi_chu = $6, sua_boi = $7, sua_luc = now(),
+         so_chuyen_keo_xe = $8, so_xe_dong = $9, so_video_dong = $10
        where id = $1`,
       [
         id, so_tien(b, 'thuong'), so_tien(b, 'phu_cap_khac'), so_tien(b, 'tru_khac'),
         chuoi(b, 'ly_do_tru_khac', { toi_da: 500 }), chuoi(b, 'ghi_chu', { toi_da: 500 }), nd.sub,
+        so_nguyen_hoac_null(b, 'so_chuyen_keo_xe'),
+        so_nguyen_hoac_null(b, 'so_xe_dong'),
+        so_nguyen_hoac_null(b, 'so_video_dong'),
       ],
     );
 

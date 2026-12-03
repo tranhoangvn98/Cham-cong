@@ -597,3 +597,52 @@ test('tom tat CNY: nhom TQ khong co ai trong ky tra ve 0', () => {
   const kq = tom_tat_cny([]);
   assert.deepEqual(kq, { so_phieu: 0, so_thieu_luong: 0, ma_nv_thieu_luong: [] });
 });
+
+// ============================================================ phu cap dong CNY (HR 03/12/2026)
+// An trua 13 te/ngay co mat; keo xe >40 chuyen = 500 te; dong xe >12 xe = 100 te/xe + 300 te
+// khi du video; di muon 31-60 phut = 20 te, tren 60 phut = 50 te (muc cao THAY THE).
+const {
+  tinh_pc_an_trua, tinh_hoa_hong_keo_xe, tinh_pc_dong_xe, tinh_phat_di_muon,
+} = await import('../src/luong/chinh_sach_cny.ts');
+
+test('an trua CNY: 13 te moi ngay co mat', () => {
+  assert.equal(tinh_pc_an_trua(20), 260);
+  assert.equal(tinh_pc_an_trua(0), 0);
+});
+
+test('an trua CNY: ngay co mat le (co the la so le tu du lieu) lam tron 2 so', () => {
+  assert.equal(tinh_pc_an_trua(3), 39);
+});
+
+test('hoa hong keo xe: dung nguong TREN 40 chuyen', () => {
+  assert.equal(tinh_hoa_hong_keo_xe(null), 0);
+  assert.equal(tinh_hoa_hong_keo_xe(40), 0);
+  assert.equal(tinh_hoa_hong_keo_xe(41), 500);
+  assert.equal(tinh_hoa_hong_keo_xe(60), 500);
+});
+
+test('dong xe: dung nguong TREN 12 xe, moi xe 100 te', () => {
+  assert.equal(tinh_pc_dong_xe(null, null), 0);
+  assert.equal(tinh_pc_dong_xe(12, 12), 0);
+  assert.equal(tinh_pc_dong_xe(13, null), 1300);
+  assert.equal(tinh_pc_dong_xe(13, 12), 1300);
+});
+
+test('dong xe: du video (so video >= so xe) thuong them 300 te', () => {
+  assert.equal(tinh_pc_dong_xe(13, 13), 1600);
+  assert.equal(tinh_pc_dong_xe(20, 25), 2300);
+});
+
+test('phat di muon: moc 30 phut chinh xac KHONG bi phat, dung 60 phut van o muc 20 te', () => {
+  assert.deepEqual(tinh_phat_di_muon([]), { so_lan_muon_30: 0, so_lan_muon_60: 0, tien: 0 });
+  // "sau 30 phut" = TREN 30 -> dung 30 phut chua phat.
+  assert.deepEqual(tinh_phat_di_muon([20, 30]), { so_lan_muon_30: 0, so_lan_muon_60: 0, tien: 0 });
+  // "sau 1 tieng" = TREN 60 -> dung 60 phut van la muc 20 te.
+  assert.deepEqual(tinh_phat_di_muon([60]), { so_lan_muon_30: 1, so_lan_muon_60: 0, tien: 20 });
+});
+
+test('phat di muon: 31-60 phut 20 te, tren 60 phut 50 te — THAY THE, khong cong don', () => {
+  // 31, 45, 60 -> 3 lan muc 1; 61, 90 -> 2 lan muc 2. 3*20 + 2*50 = 160.
+  const kq = tinh_phat_di_muon([20, 31, 45, 60, 61, 90]);
+  assert.deepEqual(kq, { so_lan_muon_30: 3, so_lan_muon_60: 2, tien: 160 });
+});

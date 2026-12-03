@@ -1732,6 +1732,15 @@ interface PhieuCny {
   so_ngay_cong_chuan: string;
   so_ngay_cong_thuc: string;
   luong_theo_cong: string;
+  so_chuyen_keo_xe: number | null;
+  so_xe_dong: number | null;
+  so_video_dong: number | null;
+  pc_an_trua: string;
+  hoa_hong_keo_xe: string;
+  pc_dong_xe: string;
+  so_lan_muon_30: number;
+  so_lan_muon_60: number;
+  tru_di_muon: string;
   thuong: string;
   phu_cap_khac: string;
   tru_khac: string;
@@ -1818,6 +1827,10 @@ function BangCny(
                 <th className="canh-phai">Phụ cấp</th>
                 <th className="canh-phai">Công</th>
                 <th className="canh-phai">Lương theo công</th>
+                <th className="canh-phai">Ăn trưa</th>
+                <th className="canh-phai">Kéo xe</th>
+                <th className="canh-phai">Đóng xe</th>
+                <th className="canh-phai">Trừ muộn</th>
                 <th className="canh-phai">Thưởng</th>
                 <th className="canh-phai">Phụ cấp khác</th>
                 <th className="canh-phai">Trừ khác</th>
@@ -1837,6 +1850,12 @@ function BangCny(
                     {Number(p.so_ngay_cong_thuc)}/{Number(p.so_ngay_cong_chuan)}
                   </td>
                   <td className="canh-phai">{tien(p.luong_theo_cong)}</td>
+                  <td className="canh-phai">{tien(p.pc_an_trua)}</td>
+                  <td className="canh-phai">{tien(p.hoa_hong_keo_xe)}</td>
+                  <td className="canh-phai">{tien(p.pc_dong_xe)}</td>
+                  <td className="canh-phai" title={`${p.so_lan_muon_30} lần 31–60 phút · ${p.so_lan_muon_60} lần trên 60 phút`}>
+                    {tien(p.tru_di_muon)}
+                  </td>
                   <td className="canh-phai">{tien(p.thuong)}</td>
                   <td className="canh-phai">{tien(p.phu_cap_khac)}</td>
                   <td className="canh-phai">{tien(p.tru_khac)}</td>
@@ -1856,6 +1875,10 @@ function BangCny(
                 <td className="canh-phai"><strong>{tien(phieu.reduce((a, p) => a + Number(p.phu_cap), 0))}</strong></td>
                 <td className="canh-phai mo-ta">—</td>
                 <td className="canh-phai"><strong>{tien(phieu.reduce((a, p) => a + Number(p.luong_theo_cong), 0))}</strong></td>
+                <td className="canh-phai"><strong>{tien(phieu.reduce((a, p) => a + Number(p.pc_an_trua), 0))}</strong></td>
+                <td className="canh-phai"><strong>{tien(phieu.reduce((a, p) => a + Number(p.hoa_hong_keo_xe), 0))}</strong></td>
+                <td className="canh-phai"><strong>{tien(phieu.reduce((a, p) => a + Number(p.pc_dong_xe), 0))}</strong></td>
+                <td className="canh-phai"><strong>{tien(phieu.reduce((a, p) => a + Number(p.tru_di_muon), 0))}</strong></td>
                 <td className="canh-phai"><strong>{tien(phieu.reduce((a, p) => a + Number(p.thuong), 0))}</strong></td>
                 <td className="canh-phai"><strong>{tien(phieu.reduce((a, p) => a + Number(p.phu_cap_khac), 0))}</strong></td>
                 <td className="canh-phai"><strong>{tien(phieu.reduce((a, p) => a + Number(p.tru_khac), 0))}</strong></td>
@@ -1890,7 +1913,16 @@ function HopThoaiSuaPhieuCny(
   const [tru_khac, dat_tru_khac] = useState(String(Number(phieu.tru_khac)));
   const [ly_do, dat_ly_do] = useState(phieu.ly_do_tru_khac ?? '');
   const [ghi_chu, dat_ghi_chu] = useState(phieu.ghi_chu ?? '');
+  // So lieu nhap tay cho phu cap dong (de trong = chua co so lieu thang nay).
+  const [so_chuyen, dat_so_chuyen] = useState(
+    phieu.so_chuyen_keo_xe === null ? '' : String(phieu.so_chuyen_keo_xe));
+  const [so_xe, dat_so_xe] = useState(
+    phieu.so_xe_dong === null ? '' : String(phieu.so_xe_dong));
+  const [so_video, dat_so_video] = useState(
+    phieu.so_video_dong === null ? '' : String(phieu.so_video_dong));
   const hd = dung_hanh_dong();
+
+  const so_hoac_null = (s: string): number | null => (s.trim() === '' ? null : Number(s));
 
   return (
     <HopThoai tieu_de={`Sửa phiếu CNY — ${phieu.ho_ten}`} khi_dong={khi_dong}>
@@ -1906,6 +1938,23 @@ function HopThoaiSuaPhieuCny(
       <p className="mo-ta">
         Lưu vào <strong>quyết định lương CNY</strong> hiệu lực từ đầu tháng của kỳ — các tháng
         sau vẫn giữ mức này cho tới khi có quyết định mới. Không áp BHXH/thuế Việt Nam.
+      </p>
+
+      <h3 style={{ margin: '1rem 0 0.5rem' }}>Số liệu phụ cấp đóng (tự tính, ¥)</h3>
+      <label htmlFor="cny-chuyen">Số chuyến kéo xe trong tháng</label>
+      <input id="cny-chuyen" type="number" min="0" step="1" value={so_chuyen}
+        onChange={(e) => dat_so_chuyen(e.target.value)} />
+      <label htmlFor="cny-xe">Số xe đóng trong tháng</label>
+      <input id="cny-xe" type="number" min="0" step="1" value={so_xe}
+        onChange={(e) => dat_so_xe(e.target.value)} />
+      <label htmlFor="cny-video">Số video đã quay</label>
+      <input id="cny-video" type="number" min="0" step="1" value={so_video}
+        onChange={(e) => dat_so_video(e.target.value)} />
+      <p className="mo-ta">
+        Để trống nếu tháng này chưa có số liệu. Quy tắc: trên 40 chuyến kéo xe thưởng 500 ¥;
+        trên 12 xe đóng được 100 ¥/xe, đủ video cho mọi xe (số video ≥ số xe) thưởng thêm 300 ¥.
+        Ăn trưa 13 ¥/ngày có mặt và phạt đi muộn (31–60 phút: 20 ¥/lần, trên 60 phút: 50 ¥/lần)
+        do hệ thống tự tính từ chấm công.
       </p>
 
       <h3 style={{ margin: '1rem 0 0.5rem' }}>Điều chỉnh riêng kỳ này (¥)</h3>
@@ -1937,6 +1986,9 @@ function HopThoaiSuaPhieuCny(
                 tru_khac: Number(tru_khac) || 0,
                 ly_do_tru_khac: ly_do,
                 ghi_chu,
+                so_chuyen_keo_xe: so_hoac_null(so_chuyen),
+                so_xe_dong: so_hoac_null(so_xe),
+                so_video_dong: so_hoac_null(so_video),
               },
             }),
             'Đã lưu và tính lại lương CNY.',
