@@ -223,13 +223,6 @@ function HopThoaiXuLy(
       {hanh_dong === 'nhac_nho' && (
         <p className="mo-ta">Gửi email nhắc nhở tới nhân viên (kèm thông báo trong app). Không tính vi phạm.</p>
       )}
-      {hanh_dong === 'ky_luat' && (
-        <div className="hop-luu-y">
-          Tạo <strong>hồ sơ vi phạm</strong> cho người này. Việc <strong>đối chiếu điều nội quy,
-          chọn mức xử phạt và lập biên bản</strong> (BLLĐ Điều 122/124) làm ở tab <strong>Vi phạm</strong> —
-          không phạt tiền, không trừ lương.
-        </div>
-      )}
 
       <label htmlFor="gc">Ghi chú {hanh_dong === 'hop_le' || hanh_dong === 'bo_qua' ? '(lý do)' : ''}</label>
       <input id="gc" value={ghi_chu} onChange={(e) => dat_ghi_chu(e.target.value)}

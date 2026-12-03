@@ -389,12 +389,7 @@ function TabDanhMuc(): ReactNode {
   return (
     <>
       {hd.loi !== null && <HopLoi loi={hd.loi} />}
-      <div className="hop-luu-y">
-        Danh mục lấy từ <strong>Phụ lục Nội quy lao động số 01/2026/NQLĐ-TPVN</strong>.
-        Cột <em>Giảm thưởng P3</em> là điều kiện hưởng thưởng theo Điều 104 Bộ luật Lao động,
-        do Quy chế thưởng quyết định — <strong>không phải phạt tiền và hệ thống không tự trừ
-        đồng nào vào lương</strong>. Điểm trừ KPI là thang chấm nội bộ, độc lập với khoản trên.
-      </div>
+
       <div className="vo-bang">
         <table>
           <thead>
@@ -463,11 +458,6 @@ function TabQuyTac(): ReactNode {
   return (
     <>
       {hd.loi !== null && <HopLoi loi={hd.loi} />}
-      <div className="hop-luu-y">
-        <strong>Ngưỡng phải khớp nội quy lao động đã đăng ký của công ty.</strong> Hệ thống
-        gieo sẵn vài ngưỡng gợi ý nhưng <em>tắt hết</em> — bật bằng một con số chưa ai duyệt
-        nghĩa là kết tội người thật bằng tiêu chí không có căn cứ.
-      </div>
       <div className="vo-bang">
         <table>
           <thead>

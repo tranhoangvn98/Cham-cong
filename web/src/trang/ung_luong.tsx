@@ -137,12 +137,6 @@ export function TrangUngLuong(): ReactNode {
         </div>
       </div>
 
-      <div className="hop-luu-y">
-        Sau khi đánh dấu <strong>Đã chi</strong> (hoặc thêm/sửa khoản đã chi), phải vào{' '}
-        <em>Bảng lương → Tính lương</em> tháng tương ứng để khoản ứng trừ vào phiếu. Ai ứng đủ/quá
-        lương (thực lĩnh ≤ 0) sẽ không xuất hiện khi <em>Lập Lệnh Chi</em>.
-      </div>
-
       <div className="ul-loc">
         <span className="ul-loc-o">
           <label>Tháng</label>

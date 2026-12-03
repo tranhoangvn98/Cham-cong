@@ -481,11 +481,6 @@ function TabDanhMuc(): ReactNode {
       <div className="hang-nut">
         <button onClick={() => dat_them(true)}>Thêm chỉ số</button>
       </div>
-      <div className="hop-luu-y">
-        Chỉ số <strong>Công việc</strong> / <strong>Báo cáo</strong> chỉ đúng khi nhân viên thực sự
-        dùng hai mục đó — bật khi chưa dùng sẽ chấm 0 oan. Cột <strong>Phạm vi</strong> cho biết chỉ
-        số chấm cho <em>toàn công ty</em> hay riêng một phòng ban.
-      </div>
 
       {ds.length === 0 ? (
         <Trong tieu_de="Chưa có chỉ số nào"

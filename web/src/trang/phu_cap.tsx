@@ -173,16 +173,6 @@ export function TrangPhuCap(): ReactNode {
         </div>
       </div>
 
-      <div className="hop-luu-y">
-        <strong>Không sửa tại chỗ.</strong> Đổi mức cho một người thì gán lại với ngày hiệu lực
-        mới — dòng cũ tự đóng vào ngày trước đó và ở lại làm lịch sử. Nhờ vậy tính lại lương
-        tháng cũ vẫn ra đúng số cũ, và câu &ldquo;từ bao giờ người này hưởng mức này&rdquo; luôn
-        có câu trả lời.
-        <br />
-        Chính sách <em>không</em> tự sửa bảng lương đang mở: phải bấm <strong>Tính lương</strong>{' '}
-        ở kỳ đó thì khoản mới xuất hiện.
-      </div>
-
       {hd.loi !== null && <HopLoi loi={hd.loi} />}
 
       {ds.length === 0 ? (

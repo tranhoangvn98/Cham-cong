@@ -117,13 +117,6 @@ export function TrangDongBoErp(): ReactNode {
         </div>
       </div>
 
-      <div className="hop-luu-y">
-        <strong>Email là khóa nối ba hệ thống.</strong> Đăng nhập Microsoft 365 tìm người
-        theo <code>email</code> của nhân viên, nên đồng bộ đúng email là nhân viên đăng nhập
-        được bằng tài khoản công ty ngay — không phải khai báo gì thêm. Bản ghi ERP{' '}
-        <em>không có email</em> sẽ bị bỏ qua vì không nối được với M365.
-      </div>
-
       {!tt.da_cau_hinh ? (
         <Trong
           tieu_de="Chưa cấu hình kết nối ERP"

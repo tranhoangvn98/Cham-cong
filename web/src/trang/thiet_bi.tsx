@@ -932,14 +932,6 @@ function KhoaCuaTheoGio(
         luôn tự do</b> bằng phần cứng (nút thoát / thanh đẩy / khóa fail-safe) — không được khóa
         lối thoát hiểm. Kiểm tra đấu nối cửa trước khi bật.
       </div>
-      <div className="hop-luu-y">
-        <b>Cách chắc chắn nhất (khuyến nghị):</b> đặt <b>Khung giờ / Time Zone</b> ngay trên máy —{' '}
-        <i>Menu → Kiểm soát cửa (Access Control) → Time Zone/Time Rule</i>: cho phép mở cửa chỉ
-        trong khung {gio_mo}–{gio_dong}, ngoài giờ máy tự từ chối. Cách này máy <b>tự thực thi
-        cục bộ</b>, không phụ thuộc mạng/máy chủ. Lệnh gửi từ máy chủ dưới đây chỉ là lớp
-        <b> bổ trợ, best-effort</b> — nhiều firmware acc không có lệnh "chặn bền vững" (chỉ có
-        mở/đóng relay tức thời), nên phải Test để biết máy có nhận không.
-      </div>
       {dang_tai ? <DangTai /> : loi !== null ? <HopLoi loi={loi} /> : (
         <>
           <HopLoi loi={hd.loi} />

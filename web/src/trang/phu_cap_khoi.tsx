@@ -92,15 +92,6 @@ export function TrangPhuCapKhoi(): ReactNode {
         </div>
       </div>
 
-      <div className="hop-luu-y">
-        <strong>Hợp đồng thời vụ / cộng tác viên KHÔNG hưởng phụ cấp khối</strong> — hệ thống tự
-        loại. Muốn <em>miễn</em> một phụ cấp khối cho riêng một người: sang tab <strong>Cá
-        nhân</strong> gán khoản đó cho người đó với số tiền/số lượng = 0.
-        <br />
-        Không sửa tại chỗ: đổi mức thì gán lại với ngày hiệu lực mới. Chính sách chỉ vào phiếu khi
-        bấm <strong>Tính lương</strong> ở kỳ đó.
-      </div>
-
       {hd.loi !== null && <HopLoi loi={hd.loi} />}
 
       {ds.length === 0 ? (

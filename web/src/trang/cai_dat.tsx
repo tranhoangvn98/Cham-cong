@@ -232,13 +232,6 @@ function FormCaLam(
       <form onSubmit={gui}>
         <HopLoi loi={hd.loi} />
 
-        {ca !== null && (
-          <div className="hop-thong-bao hop-luu-y">
-            Sửa ca <strong>không</strong> tự tính lại bảng công đã có. Sau khi lưu, vào Bảng công →
-            "Tính lại tháng" cho các tháng cần cập nhật.
-          </div>
-        )}
-
         <div className="o-nhap">
           <label htmlFor="tc">Tên ca *</label>
           <input id="tc" value={f.ten} onChange={(e) => doi('ten', e.target.value)}
@@ -668,14 +661,7 @@ function TabNgayLe(): ReactNode {
         )}
       </div>
 
-      <div className="hop-thong-bao hop-luu-y">
-        Chỉ các ngày lễ <strong>dương lịch cố định</strong> (lịch VN) được tạo sẵn. Tết Nguyên đán,
-        ngày nghỉ bù theo lịch âm, và ngày lễ Trung Quốc phải tự thêm mỗi năm — hoặc dùng tab
-        <strong> Kế hoạch nghỉ theo năm</strong> để khai cả đợt.
-      </div>
 
-      <HopLoi loi={hd.loi} />
-      <HopTot chu={hd.tot} />
 
       <div className="bo-loc">
         <div className="o-nhap">

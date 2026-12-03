@@ -111,14 +111,6 @@ export function TrangBangCong(): ReactNode {
         <button className={`tab ${tab === 'tq' ? 'tab-dang-mo' : ''}`}
           onClick={() => dat_tab('tq')}>Trung Quốc (Kho TQ)</button>
       </div>
-      {tab === 'tq' && (
-        <div className="hop-luu-y">
-          Nhóm lương <strong>Trung Quốc (CNY)</strong> — ăn trưa 13 ¥/ngày có mặt, phạt đi muộn
-          20/50 ¥, hoa hồng kéo xe và đóng xe nhập trên phiếu: số tiền chi tiết ở trang
-          <strong> Bảng lương → tab Lương Trung Quốc</strong>. Giờ vào/ra dưới đây hiển thị theo
-          <strong> giờ Bắc Kinh</strong> (giờ trên máy chấm công).
-        </div>
-      )}
       <div className="dau-trang">
         <div>
           <p className="mo-ta">Bấm vào một dòng để xem chi tiết từng ngày.</p>

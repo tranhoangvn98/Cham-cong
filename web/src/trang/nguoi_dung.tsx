@@ -284,11 +284,6 @@ function FormNoiMicrosoft(
           </GoiY>
         </div>
 
-        <div className="hop-thong-bao hop-luu-y">
-          Không cần khai ở đây nếu hồ sơ <strong>Nhân viên</strong> đã có đúng email công ty —
-          hệ thống tự đối chiếu và ghi nhớ ở lần đăng nhập đầu.
-        </div>
-
         <div className="hang-nut">
           <button type="submit" className="nut-chinh" disabled={hd.dang_chay}>
             {hd.dang_chay ? 'Đang lưu…' : 'Lưu'}
@@ -396,13 +391,6 @@ function FormTaoTaiKhoan(
               : 'Để trống nếu người này không có hồ sơ nhân viên trong hệ thống — kế toán thuê ngoài, tài khoản quản trị kỹ thuật.'}
           </GoiY>
         </div>
-
-        {vai_tro === 'truong_phong_nhan_su' && (
-          <div className="hop-thong-bao hop-luu-y">
-            Trưởng phòng nhân sự là vai trò <strong>duy nhất</strong> được thay hoặc gỡ tệp đã nạp
-            vào hồ sơ. Cấp cho ai là một quyết định về bằng chứng gốc.
-          </div>
-        )}
 
         <div className="hang-nut">
           <button

@@ -252,13 +252,6 @@ export function TrangBangLuong(): ReactNode {
 
       <KhoiBanChot />
 
-      <div className="hop-luu-y">
-        <strong>Trước khi trả lương thật:</strong> kế toán phải đối chiếu lại mức lương cơ sở,
-        lương tối thiểu vùng, giảm trừ gia cảnh và biểu thuế trong mục{' '}
-        <em>Cài đặt → Tham số lương</em>. Hệ thống gieo sẵn mức áp dụng từ 01/7/2024; các mức
-        này thay đổi theo năm và phần mềm không tự biết.
-      </div>
-
       {hd.loi !== null && <HopLoi loi={hd.loi} />}
 
       {ds.length === 0 ? (
@@ -1773,10 +1766,6 @@ function BangCny(
 
   return (
     <>
-      <div className="hop-luu-y">
-        Nhóm nhận lương <strong>CNY</strong> (chế độ lương Trung Quốc) — tính theo công như bảng
-        VND nhưng <strong>không khấu trừ BHXH/thuế</strong>. Gán chế độ lương ở mục Nhân sự.
-      </div>
       <div className="hang-nut">
         {sua_duoc && (
           <button

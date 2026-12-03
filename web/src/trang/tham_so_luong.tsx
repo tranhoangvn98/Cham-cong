@@ -100,13 +100,6 @@ export function TrangThamSoLuong(): ReactNode {
         </div>
       </div>
 
-      <div className="hop-luu-y">
-        <strong>Phần mềm không tự biết luật đổi.</strong> Hệ thống gieo sẵn mức áp dụng từ
-        01/7/2024. Kế toán phải đối chiếu lại với văn bản hiện hành trước khi trả lương thật.
-        Khi có mức mới, <em>đừng sửa mốc cũ</em> — hãy thêm một mốc hiệu lực mới, để tính lại
-        lương tháng cũ vẫn ra đúng số cũ.
-      </div>
-
       {ds.length === 0 ? (
         <Trong
           tieu_de="Chưa có tham số nào"

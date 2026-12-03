@@ -246,14 +246,6 @@ function TabTim(): ReactNode {
 
   return (
     <>
-      <div className="hop-luu-y">
-        Chỉ tìm được trong những hợp đồng <strong>đã trích nội dung</strong>. Trích ở{' '}
-        <em>hồ sơ từng nhân viên → mục Hợp đồng → nút "Nội dung"</em>.
-        <br />
-        Văn bản trích ra là để <strong>tìm và đối chiếu</strong>. Bản có giá trị pháp lý
-        luôn là tệp gốc trong hồ sơ — nhất là với bản OCR, vì OCR đọc sai chữ và số được.
-      </div>
-
       <div className="hang-nut">
         <input
           type="search"
