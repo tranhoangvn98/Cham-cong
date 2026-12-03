@@ -9,7 +9,10 @@ import { tinh_phieu_luong, type BacThue, type ThamSoLuong } from './tinh_luong.t
 import { tach_phut_ot, type NgayOt } from './tach_phut_ot.ts';
 import type { CachTinhKhoan, LoaiKhoan } from './khoan.ts';
 import { khoan_tu_chinh_sach, gop_chinh_sach, type DongChinhSach } from './chinh_sach.ts';
-import { tinh_phat_di_muon, gio_sang_phut, nop_truoc_han, type CauHinhDiMuon } from './phat_di_muon.ts';
+import {
+  tinh_phat_di_muon, gio_sang_phut, nop_truoc_han, yeu_cau_don_mien_cua_thang,
+  type CauHinhDiMuon,
+} from './phat_di_muon.ts';
 
 /** Mot dong chinh sach doc tu CSDL — them `nhan_vien_id` de nhom lai. */
 interface DongChinhSachDb extends DongChinhSach {
@@ -38,14 +41,6 @@ export interface ChinhSachTra {
    */
   t7_nua_cong: boolean;
 }
-
-/**
- * Tu thang nay tro di, viec mien 3 lan di muon/thang BAT BUOC phai co don xin phep duyet
- * truoc han (07:30). Truoc do (giai doan chuyen tiep) van mien tu dong khong can don.
- *
- * So sanh chuoi 'YYYY-MM' — dung truc tiep vi dinh dang co dinh, khop thu tu thoi gian.
- */
-const THANG_BAT_BUOC_DON_DI_MUON = '2026-11';
 
 /**
  * Tu thang nay tro di, di muon / ve som QUA 30 phut da bi tru NUA NGAY CONG o bang cong
@@ -86,8 +81,8 @@ export async function tham_so_cho_thang(thang: string): Promise<
         moc_nua_ngay_phut: gio_sang_phut(String(d['di_muon_moc_nua_ngay'] ?? '08:30')),
         muc_50k: Number(d['di_muon_muc_50k'] ?? 50000),
         mien_moi_thang: Number(d['di_muon_mien_moi_thang'] ?? 3),
-        // Giai doan chuyen tiep: truoc THANG_BAT_BUOC_DON_DI_MUON van mien tu dong khong can don.
-        yeu_cau_don_mien: thang >= THANG_BAT_BUOC_DON_DI_MUON,
+        // Ky 11/2026 con mien tu dong (chi dao 03/12/2026); tu ky 12/2026 phai co don truoc han.
+        yeu_cau_don_mien: yeu_cau_don_mien_cua_thang(thang),
       },
       di_muon_han_don_phut: gio_sang_phut(String(d['di_muon_han_don'] ?? '07:30')),
       t7_nua_cong: Boolean(d['t7_nua_cong'] ?? true),

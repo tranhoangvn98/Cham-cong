@@ -61,6 +61,22 @@ const RONG: KetQuaDiMuon = {
   so_lan_50k: 0, so_lan_50k_phat: 0, so_lan_nua_ngay: 0, so_lan_mien: 0, tien_50k: 0,
 };
 
+/**
+ * Tu thang nay tro di, viec mien `mien_moi_thang` lan di muon/thang BAT BUOC phai co don xin
+ * phep duyet truoc han (07:30).
+ *
+ * Chi dao 03/12/2026: ky 11/2026 VAN mien tu dong nhu giai doan chuyen tiep; tu ky 12/2026 moi
+ * quay lai chinh sach chuan (co don moi duoc mien).
+ *
+ * So sanh chuoi 'YYYY-MM' — dinh dang co dinh nen thu tu chuoi trung thu tu thoi gian.
+ */
+export const THANG_BAT_BUOC_DON_DI_MUON = '2026-12';
+
+/** Ky luong `thang` ('YYYY-MM') co bat buoc don duyet truoc han moi duoc mien khong. */
+export function yeu_cau_don_mien_cua_thang(thang: string): boolean {
+  return thang >= THANG_BAT_BUOC_DON_DI_MUON;
+}
+
 /** Tinh phat di muon cho MOT nguoi trong MOT thang. */
 export function tinh_phat_di_muon(ngay: readonly NgayDiMuon[], ch: CauHinhDiMuon): KetQuaDiMuon {
   if (!ch.bat) return { ...RONG };

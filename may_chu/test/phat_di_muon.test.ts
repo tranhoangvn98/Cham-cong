@@ -4,7 +4,9 @@ import './moi_truong_kiem_thu.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { tinh_phat_di_muon, gio_sang_phut, nop_truoc_han } from '../src/luong/phat_di_muon.ts';
+import {
+  tinh_phat_di_muon, gio_sang_phut, nop_truoc_han, yeu_cau_don_mien_cua_thang,
+} from '../src/luong/phat_di_muon.ts';
 
 // 08:00 vao chuan; 08:10 bat dau 50k; 08:30 bat dau nua ngay.
 const CH = {
@@ -116,6 +118,30 @@ test('an han KHONG mien duoc tang nua ngay (>= 08:30)', () => {
   assert.equal(kq.so_lan_mien, 0);
 });
 
+test('ky 11/2026 tinh theo mien tu dong: 2 lan muon khong don -> khong phat dong nao', () => {
+  const ngay = [
+    { phut_trong_ngay: 8 * 60 + 15, co_don_truoc_han: false },
+    { phut_trong_ngay: 8 * 60 + 25, co_don_truoc_han: false },
+  ];
+  const ky11 = { ...CH, yeu_cau_don_mien: yeu_cau_don_mien_cua_thang('2026-11') };
+  const kq = tinh_phat_di_muon(ngay, ky11);
+  assert.equal(kq.so_lan_mien, 2);
+  assert.equal(kq.so_lan_50k_phat, 0);
+  assert.equal(kq.tien_50k, 0);
+});
+
+test('ky 12/2026 giu logic cu: 2 lan muon khong don -> phat ca 2', () => {
+  const ngay = [
+    { phut_trong_ngay: 8 * 60 + 15, co_don_truoc_han: false },
+    { phut_trong_ngay: 8 * 60 + 25, co_don_truoc_han: false },
+  ];
+  const ky12 = { ...CH, yeu_cau_don_mien: yeu_cau_don_mien_cua_thang('2026-12') };
+  const kq = tinh_phat_di_muon(ngay, ky12);
+  assert.equal(kq.so_lan_mien, 0);
+  assert.equal(kq.so_lan_50k_phat, 2);
+  assert.equal(kq.tien_50k, 100000);
+});
+
 test('bat buoc don (yeu_cau_don_mien=true): khong don -> khong mien', () => {
   const kq = tinh_phat_di_muon([
     { phut_trong_ngay: 8 * 60 + 15, co_don_truoc_han: false },
@@ -141,6 +167,18 @@ test('gio_sang_phut doc chuoi PG', () => {
   assert.equal(gio_sang_phut('08:30'), 510);
   assert.equal(gio_sang_phut('07:30:00'), 450);
   assert.equal(gio_sang_phut('bậy'), 0);
+});
+
+// ============================================================ moc bat buoc don
+// Chi dao 03/12/2026: ky 11/2026 mien tu dong 3 lan/thang (khong can don), tu ky 12/2026
+// moi quay lai chinh sach chuan (phai co don duyet truoc 07:30).
+
+test('yeu_cau_don_mien_cua_thang: ky 11/2026 mien tu dong, tu ky 12/2026 moi bat buoc don', () => {
+  assert.equal(yeu_cau_don_mien_cua_thang('2026-09'), false);
+  assert.equal(yeu_cau_don_mien_cua_thang('2026-10'), false);
+  assert.equal(yeu_cau_don_mien_cua_thang('2026-11'), false);
+  assert.equal(yeu_cau_don_mien_cua_thang('2026-12'), true);
+  assert.equal(yeu_cau_don_mien_cua_thang('2027-01'), true);
 });
 
 // ============================================================ han nop don
