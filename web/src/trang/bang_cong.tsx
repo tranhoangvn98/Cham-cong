@@ -47,13 +47,21 @@ interface DongNgay {
 
 interface PhongBan { id: string; ten: string }
 
+/** May kho TQ dat gio Bac Kinh (+8), he thong tinh +7 -> cong 1 gio de hien thi dung gio tren may. */
+function gio_bac_kinh(iso: string | null): string {
+  if (iso === null) return '';
+  const t = new Date(new Date(iso).getTime() + 3600_000);
+  return gio_ngan(t.toISOString());
+}
+
 export function TrangBangCong(): ReactNode {
+  const [tab, dat_tab] = useState<'vn' | 'tq'>('vn');
   const [thang, dat_thang] = useState(thang_nay());
   const [phong_ban_id, dat_phong_ban] = useState('');
   const [xem_chi_tiet, dat_xem_chi_tiet] = useState<{ id: string; ten: string } | null>(null);
   const hd = dung_hanh_dong();
 
-  const url_tong_hop = `/api/bang-cong/tong-hop?thang=${thang}`
+  const url_tong_hop = `/api/bang-cong/tong-hop?thang=${thang}&che_do=${tab}`
     + (phong_ban_id === '' ? '' : `&phong_ban_id=${phong_ban_id}`);
   const { du_lieu, dang_tai, loi, nap_lai } = dung_nap<DongTongHop[]>(url_tong_hop);
   const phong = dung_nap<PhongBan[]>('/api/phong-ban');
@@ -79,9 +87,10 @@ export function TrangBangCong(): ReactNode {
   // Hai kieu xuat cho hai nguoi doc khac nhau: ke toan can moi nguoi mot dong de tinh
   // luong, nhan su can tung ngay khi phai giai thich cho nhan vien ve mot ngay cu the.
   const xuat = async (kieu: 'thang' | 'ngay'): Promise<void> => {
-    const ten = kieu === 'thang' ? `bang_cong_thang_${thang}` : `bang_cong_chi_tiet_${thang}`;
+    const ten = kieu === 'thang'
+      ? `bang_cong_thang_${tab}_${thang}` : `bang_cong_chi_tiet_${tab}_${thang}`;
     await hd.chay(
-      () => tai_tep(`/api/bang-cong/xuat-csv?thang=${thang}&kieu=${kieu}`, `${ten}.csv`),
+      () => tai_tep(`/api/bang-cong/xuat-csv?thang=${thang}&kieu=${kieu}&che_do=${tab}`, `${ten}.csv`),
     );
   };
 
@@ -96,6 +105,20 @@ export function TrangBangCong(): ReactNode {
 
   return (
     <>
+      <div className="hang-tab">
+        <button className={`tab ${tab === 'vn' ? 'tab-dang-mo' : ''}`}
+          onClick={() => dat_tab('vn')}>Nhân viên</button>
+        <button className={`tab ${tab === 'tq' ? 'tab-dang-mo' : ''}`}
+          onClick={() => dat_tab('tq')}>Trung Quốc (Kho TQ)</button>
+      </div>
+      {tab === 'tq' && (
+        <div className="hop-luu-y">
+          Nhóm lương <strong>Trung Quốc (CNY)</strong> — ăn trưa 13 ¥/ngày có mặt, phạt đi muộn
+          20/50 ¥, hoa hồng kéo xe và đóng xe nhập trên phiếu: số tiền chi tiết ở trang
+          <strong> Bảng lương → tab Lương Trung Quốc</strong>. Giờ vào/ra dưới đây hiển thị theo
+          <strong> giờ Bắc Kinh</strong> (giờ trên máy chấm công).
+        </div>
+      )}
       <div className="dau-trang">
         <div>
           <p className="mo-ta">Bấm vào một dòng để xem chi tiết từng ngày.</p>
@@ -236,6 +259,7 @@ export function TrangBangCong(): ReactNode {
           nhan_vien_id={xem_chi_tiet.id}
           ho_ten={xem_chi_tiet.ten}
           thang={thang}
+          gio_bac_kinh={tab === 'tq'}
           khi_dong={() => dat_xem_chi_tiet(null)}
           khi_doi={nap_lai}
         />
@@ -249,11 +273,15 @@ interface ChiTietProps {
   nhan_vien_id: string;
   ho_ten: string;
   thang: string;
+  /** true = hien gio Bac Kinh (nhom kho TQ: may dat +8, he thong +7). */
+  gio_bac_kinh?: boolean;
   khi_dong: () => void;
   khi_doi: () => void;
 }
 
-function ChiTietThang({ nhan_vien_id, ho_ten, thang, khi_dong, khi_doi }: ChiTietProps): ReactNode {
+function ChiTietThang(
+  { nhan_vien_id, ho_ten, thang, gio_bac_kinh: bj = false, khi_dong, khi_doi }: ChiTietProps,
+): ReactNode {
   const [y, m] = thang.split('-').map(Number) as [number, number];
   const cuoi = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const tu = `${thang}-01`;
@@ -277,8 +305,8 @@ function ChiTietThang({ nhan_vien_id, ho_ten, thang, khi_dong, khi_doi }: ChiTie
                 <tr>
                   <th>Ngày</th>
                   <th>Trạng thái</th>
-                  <th>Vào</th>
-                  <th>Ra</th>
+                  <th>{bj ? 'Vào (Bắc Kinh)' : 'Vào'}</th>
+                  <th>{bj ? 'Ra (Bắc Kinh)' : 'Ra'}</th>
                   <th className="canh-phai">Giờ làm</th>
                   <th className="canh-phai">Muộn</th>
                   <th className="canh-phai">Sớm</th>
@@ -296,8 +324,8 @@ function ChiTietThang({ nhan_vien_id, ho_ten, thang, khi_dong, khi_doi }: ChiTie
                       {d.da_chot && <span className="nhan nhan-mo" style={{ marginLeft: 4 }}>chốt</span>}
                     </td>
                     <td><NhanNgay trang_thai={d.trang_thai} /></td>
-                    <td className="so">{gio_ngan(d.gio_vao)}</td>
-                    <td className="so">{gio_ngan(d.gio_ra)}</td>
+                    <td className="so">{bj ? gio_bac_kinh(d.gio_vao) : gio_ngan(d.gio_vao)}</td>
+                    <td className="so">{bj ? gio_bac_kinh(d.gio_ra) : gio_ngan(d.gio_ra)}</td>
                     <td className="canh-phai so">{phut_thanh_chu(Number(d.phut_lam))}</td>
                     <td className="canh-phai so">{phut_thanh_chu(Number(d.phut_muon))}</td>
                     <td className="canh-phai so">{phut_thanh_chu(Number(d.phut_ve_som))}</td>

@@ -143,7 +143,9 @@ export async function tuyen_bang_cong(app: FastifyInstance): Promise<void> {
     const { tu, den } = khoang_ngay(q, 92);
     const nhan_vien_id = uuid(q, 'nhan_vien_id');
     const phong_ban_id = uuid(q, 'phong_ban_id');
-    const pv = pham_vi_nhan_vien(nd, 'nv', 5);
+    // che_do = 'vn' | 'tq' de tach TAB bang cong Trung Quoc; rong = tat ca (giu API cu).
+    const che_do = chuoi(q, 'che_do', { toi_da: 10 });
+    const pv = pham_vi_nhan_vien(nd, 'nv', 6);
 
     return truy_van(
       `select bc.nhan_vien_id, nv.ma_nv, nv.ho_ten, pb.ten as phong_ban,
@@ -156,9 +158,10 @@ export async function tuyen_bang_cong(app: FastifyInstance): Promise<void> {
         where bc.ngay >= $1 and bc.ngay <= $2
           and ($3::uuid is null or bc.nhan_vien_id = $3)
           and ($4::uuid is null or nv.phong_ban_id = $4)
+          and ($5::text is null or nv.che_do_luong = $5)
           and ${pv.sql}
         order by nv.ho_ten, bc.ngay`,
-      [tu, den, nhan_vien_id, phong_ban_id, ...pv.tham_so],
+      [tu, den, nhan_vien_id, phong_ban_id, che_do ?? null, ...pv.tham_so],
     );
   });
 
@@ -169,7 +172,8 @@ export async function tuyen_bang_cong(app: FastifyInstance): Promise<void> {
     const thang = chuoi(q, 'thang', { bat_buoc: true, toi_da: 7 }) as string;
     const { tu, den } = khoang_thang(thang);
     const phong_ban_id = uuid(q, 'phong_ban_id');
-    const pv = pham_vi_nhan_vien(nd, 'nv', 4);
+    const che_do = chuoi(q, 'che_do', { toi_da: 10 });
+    const pv = pham_vi_nhan_vien(nd, 'nv', 5);
 
     return truy_van(
       `select nv.id as nhan_vien_id, nv.ma_nv, nv.ho_ten, pb.ten as phong_ban,
@@ -191,10 +195,11 @@ export async function tuyen_bang_cong(app: FastifyInstance): Promise<void> {
          left join phong_ban pb on pb.id = nv.phong_ban_id
         where nv.dang_hoat_dong = true
           and ($3::uuid is null or nv.phong_ban_id = $3)
+          and ($4::text is null or nv.che_do_luong = $4)
           and ${pv.sql}
         group by nv.id, nv.ma_nv, nv.ho_ten, pb.ten
         order by nv.ho_ten`,
-      [tu, den, phong_ban_id, ...pv.tham_so],
+      [tu, den, phong_ban_id, che_do ?? null, ...pv.tham_so],
     );
   });
 
@@ -211,10 +216,11 @@ export async function tuyen_bang_cong(app: FastifyInstance): Promise<void> {
     const q = req.query as Record<string, unknown>;
     const thang = chuoi(q, 'thang', { bat_buoc: true, toi_da: 7 }) as string;
     const kieu = trong_tap(q, 'kieu', ['ngay', 'thang'] as const) ?? 'ngay';
+    const che_do = chuoi(q, 'che_do', { toi_da: 10 });
     const { tu, den } = khoang_thang(thang);
 
     if (kieu === 'thang') {
-      return xuat_tong_hop_thang(req, res, thang, tu, den);
+      return xuat_tong_hop_thang(req, res, thang, tu, den, che_do ?? null);
     }
 
     const dong = await truy_van<Record<string, unknown>>(
@@ -225,8 +231,9 @@ export async function tuyen_bang_cong(app: FastifyInstance): Promise<void> {
          join nhan_vien nv on nv.id = bc.nhan_vien_id
          left join phong_ban pb on pb.id = nv.phong_ban_id
         where bc.ngay >= $1 and bc.ngay <= $2
+          and ($3::text is null or nv.che_do_luong = $3)
         order by nv.ma_nv, bc.ngay`,
-      [tu, den],
+      [tu, den, che_do ?? null],
     );
 
     const tieu_de = [
@@ -776,6 +783,7 @@ async function xuat_tong_hop_thang(
   thang: string,
   tu: string,
   den: string,
+  che_do: string | null,
 ): Promise<unknown> {
   const dong = await truy_van<Record<string, unknown>>(
     `select nv.ma_nv, nv.ho_ten, pb.ten as phong_ban, cl.ten as ca_lam,
@@ -798,9 +806,10 @@ async function xuat_tong_hop_thang(
        left join phong_ban pb on pb.id = nv.phong_ban_id
        left join ca_lam cl on cl.id = nv.ca_lam_id
       where nv.dang_hoat_dong = true
+        and ($3::text is null or nv.che_do_luong = $3)
       group by nv.ma_nv, nv.ho_ten, pb.ten, cl.ten
       order by pb.ten nulls last, nv.ma_nv`,
-    [tu, den],
+    [tu, den, che_do],
   );
 
   const tieu_de = [
