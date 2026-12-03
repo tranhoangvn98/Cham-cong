@@ -51,6 +51,7 @@ interface NhanVien {
   khoi_id: string | null;
   khoi: string | null;
   cong_chuan_thang: string | null;
+  so_ngay_nghi_thang: string | null;
   co_tai_khoan: boolean;
   /** Mã đang hiệu lực ở từng hệ thống (khóa = `he_thong` trong bảng mã định danh). */
   ma_he_thong?: Record<string, string>;
@@ -408,6 +409,7 @@ interface TruongFormNhanVien {
   email: string; chuc_danh: string; vi_tri: string;
   duoc_cham_cong_dien_thoai: boolean; mien_cham_cong: boolean; noi_lam_viec_id: string;
   che_do_luong: 'vn' | 'tq' | 'khong'; khoi_id: string; cong_chuan_thang: string;
+  so_ngay_nghi_thang: string;
   loai_hop_dong: string; serial_may_cua: string;
 }
 
@@ -416,7 +418,8 @@ const FORM_TRONG: TruongFormNhanVien = {
   ma_nv: '', ho_ten: '', pin_may: '', ma_erp: '', ma_erp1: '', phong_ban_id: '',
   ca_lam_id: '', ngay_vao: '', so_dien_thoai: '', email: '', chuc_danh: '', vi_tri: '',
   duoc_cham_cong_dien_thoai: false, mien_cham_cong: false, noi_lam_viec_id: '',
-  che_do_luong: 'vn', khoi_id: '', cong_chuan_thang: '', loai_hop_dong: '', serial_may_cua: '',
+  che_do_luong: 'vn', khoi_id: '', cong_chuan_thang: '', so_ngay_nghi_thang: '',
+  loai_hop_dong: '', serial_may_cua: '',
 };
 
 /** Tra ve cua POST /api/nhan-vien/cap-lai-mat-khau-ms365. */
@@ -503,6 +506,7 @@ function FormNhanVien(
     che_do_luong: nhan_vien?.che_do_luong ?? 'vn',
     khoi_id: nhan_vien?.khoi_id ?? '',
     cong_chuan_thang: nhan_vien?.cong_chuan_thang ?? '',
+    so_ngay_nghi_thang: nhan_vien?.so_ngay_nghi_thang ?? '',
     loai_hop_dong: '',
     serial_may_cua: '',
     ...(ban_nhap?.f ?? {}),
@@ -711,6 +715,9 @@ function FormNhanVien(
       cong_chuan_thang: la_outsource || f.cong_chuan_thang === ''
         ? null
         : Number(f.cong_chuan_thang),
+      so_ngay_nghi_thang: la_outsource || f.so_ngay_nghi_thang === ''
+        ? null
+        : Number(f.so_ngay_nghi_thang),
     };
     if (nhan_vien === null) {
       // Giu lai loi NGAY tai day: `chay_lay` chi tra null, con quyet dinh "tu mo ho so" thi phai
@@ -1139,6 +1146,16 @@ function FormNhanVien(
               value={f.cong_chuan_thang} onChange={(e) => doi('cong_chuan_thang', e.target.value)}
               placeholder="—" />
             <GoiY>{tra_hien_tai('nv_cong_chuan_rieng_phu')}</GoiY>
+          </div>
+        )}
+
+        {!la_outsource && (
+          <div className="o-nhap">
+            <label htmlFor="nnt">{tra_hien_tai('nv_nghi_thang')}</label>
+            <input id="nnt" type="number" min="0" max="31" step="0.5"
+              value={f.so_ngay_nghi_thang} onChange={(e) => doi('so_ngay_nghi_thang', e.target.value)}
+              placeholder="0" />
+            <GoiY>{tra_hien_tai('nv_nghi_thang_phu')}</GoiY>
           </div>
         )}
 

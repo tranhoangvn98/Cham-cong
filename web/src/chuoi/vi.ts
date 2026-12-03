@@ -292,6 +292,9 @@ export const CHUOI_VI = {
   nv_cong_chuan_rieng: 'Công chuẩn riêng',
   nv_cong_chuan_rieng_phu:
     'Số công chuẩn cố định mỗi tháng của riêng người này. Để trống = theo khối, rồi tham số chung, rồi đếm theo lịch. Dùng cho ngoại lệ đã duyệt (ví dụ 30 công/tháng).',
+  nv_nghi_thang: 'Ngày nghỉ hưởng lương mỗi tháng',
+  nv_nghi_thang_phu:
+    'Số ngày nghỉ CÓ LƯƠNG mỗi tháng, trừ vào công chuẩn (ví dụ lịch 30 ngày − 2 = 28). Không trừ quỹ phép năm, không cần đơn phép. Tháng nào nghỉ ít hơn định mức thì phần làm thêm không tự thành lương — muốn hưởng thêm phải có đơn tăng ca. Để 0 nếu không áp dụng.',
   nv_phong_ban_kiem_nhiem: 'Phòng ban kiêm nhiệm',
   nv_phong_ban_kiem_nhiem_phu:
     'Chọn thêm phòng ban phụ: người này nhận thông báo, văn bản của cả phòng chính lẫn các phòng kiêm nhiệm. Tài khoản admin luôn nhận mọi thông báo phòng ban.',

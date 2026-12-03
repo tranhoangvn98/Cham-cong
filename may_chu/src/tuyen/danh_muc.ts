@@ -245,7 +245,7 @@ export async function tuyen_danh_muc(app: FastifyInstance): Promise<void> {
               nv.ca_lam_id, cl.ten as ca_lam,
               nv.noi_lam_viec_id, nlv.ten as noi_lam_viec, nlv.lich_nghi_ma,
               nv.che_do_luong, nv.khoi_id, k.ten as khoi,
-              nv.cong_chuan_thang,
+              nv.cong_chuan_thang, nv.so_ngay_nghi_thang,
               nv.mien_cham_cong, coalesce(k.mien_cham_cong, false) as khoi_mien_cham_cong,
               coalesce((select json_agg(json_build_object('id', pb2.id, 'ten', pb2.ten)
                                           order by pb2.ten)
@@ -308,6 +308,7 @@ export async function tuyen_danh_muc(app: FastifyInstance): Promise<void> {
       chuc_danh: ts[13] === null ? null : String(ts[13]),
       vi_tri: ts[14] === null ? null : String(ts[14]),
       cong_chuan_thang: ts[15] === null ? null : Number(ts[15]),
+      so_ngay_nghi_thang: ts[17] === null ? null : Number(ts[17]),
       mien_cham_cong: ts[16] === true,
       tu_cap_pin: luan_ly(b, 'tu_cap_pin', false) === true,
       thiet_bi_serial: serial_may_cua,
@@ -397,7 +398,7 @@ export async function tuyen_danh_muc(app: FastifyInstance): Promise<void> {
                   ca_lam_id=$7, ngay_vao=$8, so_dien_thoai=$9, email=$10,
                   duoc_cham_cong_dien_thoai=$11, noi_lam_viec_id=$12, che_do_luong=$13,
                   khoi_id=$14, chuc_danh=$15, vi_tri=$16, cong_chuan_thang=$17,
-                  mien_cham_cong=$18,
+                  mien_cham_cong=$18, so_ngay_nghi_thang=$19,
                   cap_nhat_luc=now()
             where id=$1`,
           [id, ...ts],
@@ -1743,6 +1744,8 @@ function doc_nhan_vien(
     so_thuc(b, 'cong_chuan_thang', { min: 0, max: 31 }),
     // Mien cham cong theo TUNG NGUOI (khoi VP Lang Son bat theo khoi — xem PATCH /khoi/:id).
     luan_ly(b, 'mien_cham_cong', false),
+    // So ngay nghi huong luong moi thang, tru vao cong chuan theo lich (YC 03/12/2026).
+    so_thuc(b, 'so_ngay_nghi_thang', { min: 0, max: 31 }),
   ];
 }
 

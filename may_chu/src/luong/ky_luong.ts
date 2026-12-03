@@ -215,6 +215,17 @@ interface DongNhanVien {
   cong_chuan_rieng: number | null;
   /** Cong chuan co dinh cua khoi. 0/null = theo tham so > lich. */
   cong_chuan_khoi: number | null;
+  /** So ngay nghi huong luong moi thang — tru vao cong chuan DEM THEO LICH (YC 03/12/2026). */
+  so_ngay_nghi_thang: number;
+}
+
+/**
+ * Cong chuan sau khi tru NGAY NGHI THANG (YC 03/12/2026): moi thang nguoi lao dong duoc nghi N
+ * ngay huong luong, tru vao cong chuan theo lich. Nghi it hon dinh muc thi phan lam them KHONG
+ * tu dong thanh luong (chan tran o `Math.min(so_cong, chuan)`); muon huong them phai co don tang ca.
+ */
+export function tru_ngay_nghi_thang(chuan_theo_lich: number, so_ngay_nghi: number): number {
+  return Math.max(0, chuan_theo_lich - Math.max(0, so_ngay_nghi));
 }
 
 /**
@@ -278,7 +289,8 @@ export async function tinh_ky_luong(ky_luong_id: string, thang: string): Promise
             kh.t7_nua_cong                                        as t7_nua_cong_khoi,
             kh.he_so_ot_ngay_thuong::text                         as he_so_ot_thuong_khoi,
             nv.cong_chuan_thang::float8                           as cong_chuan_rieng,
-            kh.cong_chuan_thang::float8                           as cong_chuan_khoi
+            kh.cong_chuan_thang::float8                           as cong_chuan_khoi,
+            nv.so_ngay_nghi_thang::float8                         as so_ngay_nghi_thang
        from nhan_vien nv
        left join ca_lam cl on cl.id = nv.ca_lam_id
        left join noi_lam_viec nlv on nlv.id = nv.noi_lam_viec_id
@@ -575,9 +587,11 @@ export async function tinh_ky_luong(ky_luong_id: string, thang: string): Promise
 
     for (const nv of ds) {
       const he_so_t7_cua = (nv.t7_nua_cong_khoi ?? ts.cs.t7_nua_cong) ? HE_SO_T7_NUA_CONG : 1;
-      const theo_lich = ngay_cong_chuan(
+      // Ngay nghi huong luong cua thang (YC 03/12/2026): tru vao con so DEM THEO LICH. Khi HR
+      // da dat cong chuan ghi de (rieng/khoi/tham so) thi do la con so co dinh — khong tru them.
+      const theo_lich = tru_ngay_nghi_thang(ngay_cong_chuan(
         tu, den, nv.cac_ngay_lam, le_cua(nv.lich_nghi_ma), he_so_t7_cua,
-      );
+      ), nv.so_ngay_nghi_thang);
       const chuan = cong_chuan_ap_dung(
         nv.cong_chuan_rieng, nv.cong_chuan_khoi, ts.cs.cong_chuan_thang, theo_lich,
       );

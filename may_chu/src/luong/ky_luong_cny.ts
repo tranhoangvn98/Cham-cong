@@ -7,6 +7,7 @@ import { truy_van, trong_giao_dich } from '../csdl/ket_noi.ts';
 import { khoang_thang } from '../tien_ich/thoi_gian.ts';
 import {
   HE_SO_T7_NUA_CONG, cong_chuan_ap_dung, ngay_cong_chuan, tham_so_cho_thang,
+  tru_ngay_nghi_thang,
 } from './ky_luong.ts';
 import { tom_tat_cny, type DongNguoiCny, type KetQuaTinhCny } from './ket_qua_cny.ts';
 import {
@@ -33,6 +34,8 @@ interface DongNhanVienCny extends DongNguoiCny {
   cong_chuan_rieng: number | null;
   /** Cong chuan co dinh cua khoi. 0/null = theo tham so > lich. */
   cong_chuan_khoi: number | null;
+  /** So ngay nghi huong luong moi thang — tru vao cong chuan DEM THEO LICH (YC 03/12/2026). */
+  so_ngay_nghi_thang: number;
 }
 
 /**
@@ -79,7 +82,8 @@ export async function tinh_ky_luong_cny(
             coalesce(nlv.lich_nghi_ma, 'vn')                     as lich_nghi_ma,
             kh.t7_nua_cong                                        as t7_nua_cong_khoi,
             nv.cong_chuan_thang::float8                           as cong_chuan_rieng,
-            kh.cong_chuan_thang::float8                           as cong_chuan_khoi
+            kh.cong_chuan_thang::float8                           as cong_chuan_khoi,
+            nv.so_ngay_nghi_thang::float8                         as so_ngay_nghi_thang
        from nhan_vien nv
        left join ca_lam cl on cl.id = nv.ca_lam_id
        left join noi_lam_viec nlv on nlv.id = nv.noi_lam_viec_id
@@ -156,9 +160,13 @@ export async function tinh_ky_luong_cny(
       // He so thu Bay CUA NGUOI NAY: khoi ghi de (ngoai le da duyet) de len tham so chung.
       // Cong chuan co dinh: NGUOI > KHOI > tham so chung > dem theo lich (YC HR 07/10/2026).
       const he_so_t7_cua = (nv.t7_nua_cong_khoi ?? ts.cs.t7_nua_cong) ? HE_SO_T7_NUA_CONG : 1;
+      // Ngay nghi huong luong cua thang (YC 03/12/2026) — tru vao con so dem theo lich.
       const chuan = cong_chuan_ap_dung(
         nv.cong_chuan_rieng, nv.cong_chuan_khoi, ts.cs.cong_chuan_thang,
-        ngay_cong_chuan(tu, den, nv.cac_ngay_lam, le_cua(nv.lich_nghi_ma), he_so_t7_cua),
+        tru_ngay_nghi_thang(
+          ngay_cong_chuan(tu, den, nv.cac_ngay_lam, le_cua(nv.lich_nghi_ma), he_so_t7_cua),
+          nv.so_ngay_nghi_thang,
+        ),
       );
 
       // Giu lai dieu chinh tay cua nguoi dung (ke ca so lieu nhap tay cua phu cap dong).
@@ -179,9 +187,12 @@ export async function tinh_ky_luong_cny(
       const so_xe_dong = phieu_cu?.so_xe_dong ?? null;
       const so_video_dong = phieu_cu?.so_video_dong ?? null;
 
+      // Cong thuc KHONG BAO GIO vuot cong chuan (giong bang VND): nghi it hon dinh muc ngay
+      // nghi thang KHONG tu thanh luong — phan lam them chi thanh tien khi co don tang ca.
+      const cong_tinh = Math.min(nv.so_cong, chuan);
       const luong_theo_cong = chuan <= 0
         ? 0
-        : cny((nv.luong_co_ban + nv.phu_cap) * (nv.so_cong / chuan));
+        : cny((nv.luong_co_ban + nv.phu_cap) * (cong_tinh / chuan));
 
       // Phu cap dong (chinh sach HR 03/12/2026 — xem chinh_sach_cny.ts):
       // an trua theo ngay co mat; hoa hong keo xe va dong xe theo so lieu nhap tay tren phieu;
@@ -220,7 +231,7 @@ export async function tinh_ky_luong_cny(
            tinh_luc = now()`,
         [
           ky_luong_id, nv.nhan_vien_id, nv.luong_co_ban, nv.phu_cap, chuan,
-          nv.so_cong, luong_theo_cong, thuong, phu_cap_khac, tru_khac,
+          cong_tinh, luong_theo_cong, thuong, phu_cap_khac, tru_khac,
           so_chuyen_keo_xe, so_xe_dong, so_video_dong,
           pc_an_trua, hoa_hong_keo_xe, pc_dong_xe,
           muon.so_lan_muon_30, muon.so_lan_muon_60, muon.tien,

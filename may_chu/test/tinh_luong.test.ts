@@ -646,3 +646,20 @@ test('phat di muon: 31-60 phut 20 te, tren 60 phut 50 te — THAY THE, khong con
   const kq = tinh_phat_di_muon([20, 31, 45, 60, 61, 90]);
   assert.deepEqual(kq, { so_lan_muon_30: 3, so_lan_muon_60: 2, tien: 160 });
 });
+
+// ---------------------------------------------------- ngay nghi huong luong cua thang (03/12/2026)
+// YC chu doanh nghiep: nhom kho TQ nghi 2-3 ngay/thang, tru vao CONG CHUAN (khong tru quy phep).
+const { tru_ngay_nghi_thang } = await import('../src/luong/ky_luong.ts');
+
+test('ngay nghi thang: tru vao cong chuan dem theo lich', () => {
+  // Thang 30 ngay, nghi 2 -> chuan 28: nghi du 2 ngay van huong du luong thang.
+  assert.equal(tru_ngay_nghi_thang(30, 2), 28);
+  assert.equal(tru_ngay_nghi_thang(31, 3), 28);
+  // Khong khai (0) thi giu nguyen chuan theo lich.
+  assert.equal(tru_ngay_nghi_thang(25, 0), 25);
+});
+
+test('ngay nghi thang: khong de chuan am, so am/khong hop le bi bo qua', () => {
+  assert.equal(tru_ngay_nghi_thang(2, 5), 0);
+  assert.equal(tru_ngay_nghi_thang(30, -2), 30);
+});
