@@ -1255,4 +1255,7 @@ export const CHUOI_VI = {
   tv_can_cu_chinh_thuc: 'Hợp đồng xác định thời hạn: báo trước 30 ngày; không xác định thời hạn: 45 ngày.',
   tv_can_cu_quan_ly: 'Báo trước tới 120 ngày (Điều 7 NĐ145/2020).',
   tv_can_cu_cong_tac_vien: 'Hợp đồng dịch vụ — theo thỏa thuận, không áp dụng Điều 35 BLLĐ.',
+
+  // ================================ bang luong (quan tri): khoi CNY
+  bl_cny_thieu_luong: 'Đã tính lương CNY, nhưng {n} người chưa có quyết định lương CNY nên phiếu đang 0 đồng: {ds}. Bấm "Sửa" trên từng phiếu để nhập lương cứng CNY.',
 } as const;

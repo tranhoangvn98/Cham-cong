@@ -15,6 +15,7 @@ import {
   XuongDanhSach,
 } from '../thanh_phan.tsx';
 import { GoiY } from '../goi_y.tsx';
+import { dung_chuoi } from '../chuoi/chi_muc.tsx';
 
 interface BanChot {
   id: string;
@@ -1751,6 +1752,9 @@ function BangCny(
   const { du_lieu, dang_tai, loi, nap_lai } =
     dung_nap<{ phieu: PhieuCny[] }>(`/api/ky-luong/${ky.id}/cny`);
   const [sua, dat_sua] = useState<PhieuCny | null>(null);
+  // Canh bao SAU KHI bam tinh: bao nhieu nguoi chua co quyet dinh luong CNY (phieu 0 dong).
+  const [canh_bao, dat_canh_bao] = useState<string | null>(null);
+  const { tra } = dung_chuoi();
   const hd = dung_hanh_dong();
   const { ds_xem: phieu_xem, bo_phan_trang } = dung_phan_trang(du_lieu?.phieu ?? []);
 
@@ -1768,10 +1772,19 @@ function BangCny(
         {sua_duoc && (
           <button
             disabled={hd.dang_chay}
-            onClick={() => void hd.chay(
-              () => goi(`/api/ky-luong/${ky.id}/tinh-cny`, { method: 'POST' }),
+            onClick={() => void hd.chay_lay(
+              () => goi<{ so_phieu: number; so_thieu_luong: number; ma_nv_thieu_luong: string[] }>(
+                `/api/ky-luong/${ky.id}/tinh-cny`, { method: 'POST' }),
               'Đã tính lại lương CNY.',
-            ).then((ok) => { if (ok !== null) { nap_lai(); khi_doi(); } })}
+            ).then((kq) => {
+              if (kq === null) return;
+              dat_canh_bao(kq.so_thieu_luong > 0
+                ? tra('bl_cny_thieu_luong', {
+                    n: kq.so_thieu_luong, ds: kq.ma_nv_thieu_luong.join(', '),
+                  })
+                : null);
+              nap_lai(); khi_doi();
+            })}
           >
             Tính lương CNY
           </button>
@@ -1788,6 +1801,7 @@ function BangCny(
         </button>
       </div>
       {hd.loi !== null && <HopLoi loi={hd.loi} />}
+      {canh_bao !== null && <div className="goi-y chu-xau">{canh_bao}</div>}
 
       {phieu.length === 0 ? (
         <Trong

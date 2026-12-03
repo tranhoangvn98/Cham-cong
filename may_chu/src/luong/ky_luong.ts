@@ -864,6 +864,10 @@ export type KetQuaTinhLaiKyCuaNgay = 'da_tinh' | 'khong_co_ky' | 'ky_da_khoa';
  * sua tay bang cong): phieu luong phai tu theo, khong de ke toan quen bam "Tinh lương"
  * (Loi 2, BC so 02). Ky da gui duyet / duyet xong thi KHONG tu dong cham vao — tra ve
  * 'ky_da_khoa' de tuyen nhan su canh bao thu hoi duyet roi tinh lai.
+ *
+ * Tinh CA HAI bang: VND va CNY (nhom che_do_luong='tq' dung chung bang cong). Truoc 03/12/2026
+ * chi tinh VND — cong doi ma phieu CNY dung im, ke toan phai nho bam "Tinh luong CNY" rieng.
+ * Import DONG vi `ky_luong_cny.ts` import nguoc file nay (tranh vong lap module luc khoi dong).
  */
 export async function tinh_lai_ky_luong_cua_ngay(ngay: string): Promise<KetQuaTinhLaiKyCuaNgay> {
   const thang = ngay.slice(0, 7);
@@ -873,5 +877,7 @@ export async function tinh_lai_ky_luong_cua_ngay(ngay: string): Promise<KetQuaTi
   if (ky === null) return 'khong_co_ky';
   if (ky.trang_thai !== 'nhap') return 'ky_da_khoa';
   await tinh_ky_luong(ky.id, thang);
+  const { tinh_ky_luong_cny } = await import('./ky_luong_cny.ts');
+  await tinh_ky_luong_cny(ky.id, thang);
   return 'da_tinh';
 }

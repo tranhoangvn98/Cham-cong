@@ -1256,4 +1256,6 @@ export const CHUOI_ZH = {
   tv_can_cu_chinh_thuc: '固定期限合同：提前30天通知；无固定期限合同：提前45天通知。',
   tv_can_cu_quan_ly: '最长提前120天通知（第145/2020号法令第7条）。',
   tv_can_cu_cong_tac_vien: '服务合同 — 按协议执行，不适用劳动法第35条。',
+  // ================================ 工资页面（管理）：人民币区块
+  bl_cny_thieu_luong: '已计算人民币工资，但有 {n} 人尚未设置人民币工资决定，工资单为 0 元：{ds}。请在每张工资单上点击“编辑”录入人民币固定工资。',
 } as const satisfies Record<keyof typeof CHUOI_VI, string>;

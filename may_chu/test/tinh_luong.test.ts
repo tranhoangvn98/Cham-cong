@@ -568,3 +568,32 @@ test('cong hien thi: ep du cong thi thuc = chuan hien thi (24), tien van du', ()
   const kq = cong_hien_thi(20, 22, 2, false, true);
   assert.deepEqual(kq, { chuan_hien_thi: 24, thuc_hien_thi: 24 });
 });
+
+// ============================================================ luong CNY: canh bao thieu quyet dinh
+// Truoc 03/12/2026 phieu CNY 0 dong duoc sinh LANG LE khi nguoi lao dong chua co dong
+// quyet_dinh_luong_cny — ke toan khong biet vi sao bang luong trong. Ham thuan tom_tat_cny
+// dem so nguoi thieu de man hinh canh bao.
+const { tom_tat_cny } = await import('../src/luong/ket_qua_cny.ts');
+
+test('tom tat CNY: dem dung so nguoi thieu quyet dinh luong', () => {
+  const kq = tom_tat_cny([
+    { ma_nv: 'NVKTQ1', co_luong: true },
+    { ma_nv: 'NVKTQ2', co_luong: false },
+    { ma_nv: 'NVKTQ3', co_luong: false },
+  ]);
+  assert.equal(kq.so_phieu, 3);
+  assert.equal(kq.so_thieu_luong, 2);
+  assert.deepEqual(kq.ma_nv_thieu_luong, ['NVKTQ2', 'NVKTQ3']);
+});
+
+test('tom tat CNY: moi nguoi co luong thi khong canh bao', () => {
+  const kq = tom_tat_cny([{ ma_nv: 'A', co_luong: true }]);
+  assert.equal(kq.so_phieu, 1);
+  assert.equal(kq.so_thieu_luong, 0);
+  assert.deepEqual(kq.ma_nv_thieu_luong, []);
+});
+
+test('tom tat CNY: nhom TQ khong co ai trong ky tra ve 0', () => {
+  const kq = tom_tat_cny([]);
+  assert.deepEqual(kq, { so_phieu: 0, so_thieu_luong: 0, ma_nv_thieu_luong: [] });
+});

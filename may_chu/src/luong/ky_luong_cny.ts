@@ -8,13 +8,14 @@ import { khoang_thang } from '../tien_ich/thoi_gian.ts';
 import {
   HE_SO_T7_NUA_CONG, cong_chuan_ap_dung, ngay_cong_chuan, tham_so_cho_thang,
 } from './ky_luong.ts';
+import { tom_tat_cny, type DongNguoiCny, type KetQuaTinhCny } from './ket_qua_cny.ts';
 
 /** Lam tron ve 2 chu so thap phan (CNY co jiao/fen). */
 function cny(n: number): number {
   return Math.round(n * 100) / 100;
 }
 
-interface DongNhanVienCny {
+interface DongNhanVienCny extends DongNguoiCny {
   nhan_vien_id: string;
   luong_co_ban: number;
   phu_cap: number;
@@ -33,9 +34,11 @@ interface DongNhanVienCny {
  * Tinh lai toan bo phieu luong CNY cua mot ky.
  *
  * GIU LAI phan nguoi sua tay (thuong, phu_cap_khac, tru_khac, ghi_chu) — giong tinh_ky_luong VND.
- * Tra ve so phieu da tinh.
+ * Tra ve so phieu da tinh + danh sach nguoi CHUA co quyet dinh luong (phieu 0 dong).
  */
-export async function tinh_ky_luong_cny(ky_luong_id: string, thang: string): Promise<number> {
+export async function tinh_ky_luong_cny(
+  ky_luong_id: string, thang: string,
+): Promise<KetQuaTinhCny> {
   const ts = await tham_so_cho_thang(thang);
   if (ts === null) {
     throw new Error(`Chưa khai tham số lương có hiệu lực cho tháng ${thang}.`);
@@ -61,6 +64,8 @@ export async function tinh_ky_luong_cny(ky_luong_id: string, thang: string): Pro
   // Bay chi cho cong chuan, nhu ben VND).
   const ds = await truy_van<DongNhanVienCny>(
     `select nv.id                                            as nhan_vien_id,
+            nv.ma_nv,
+            (ql.luong_co_ban is not null)                          as co_luong,
             coalesce(ql.luong_co_ban, 0)::float8                  as luong_co_ban,
             coalesce(ql.phu_cap, 0)::float8                       as phu_cap,
             coalesce(cl.cac_ngay_lam, '{1,2,3,4,5}')             as cac_ngay_lam,
@@ -101,6 +106,29 @@ export async function tinh_ky_luong_cny(ky_luong_id: string, thang: string): Pro
   );
 
   await trong_giao_dich(async (khach) => {
+    // Don phieu CU cua nguoi khong con thuoc nhom luong CNY (chuyen sang che do khac, hoac da
+    // nghi TRUOC ky va khong con cong nao trong ky) — giong cau DELETE cua tinh_ky_luong VND,
+    // de bang CNY khong giu phieu "ma" cua nguoi da roi khoi nhom. Nguoi nghi GIUA ky hoac con
+    // cong trong ky thi GIU NGUYEN phieu (thang cuoi van duoc tra).
+    await khach.query(
+      `delete from phieu_luong_cny
+        where ky_luong_id = $1
+          and nhan_vien_id not in (
+            select nv.id from nhan_vien nv
+             where nv.che_do_luong = 'tq'
+               and (
+                 nv.dang_hoat_dong = true
+                 or (nv.ngay_nghi_viec is not null
+                     and nv.ngay_nghi_viec >= $2 and nv.ngay_nghi_viec <= $3)
+                 or exists (
+                   select 1 from bang_cong_ngay bc2
+                    where bc2.nhan_vien_id = nv.id and bc2.ngay >= $2 and bc2.ngay <= $3
+                      and bc2.so_cong > 0
+                 )
+               ))`,
+      [ky_luong_id, tu, den],
+    );
+
     for (const nv of ds) {
       // He so thu Bay CUA NGUOI NAY: khoi ghi de (ngoai le da duyet) de len tham so chung.
       // Cong chuan co dinh: NGUOI > KHOI > tham so chung > dem theo lich (YC HR 07/10/2026).
@@ -151,5 +179,5 @@ export async function tinh_ky_luong_cny(ky_luong_id: string, thang: string): Pro
     }
   });
 
-  return ds.length;
+  return tom_tat_cny(ds);
 }

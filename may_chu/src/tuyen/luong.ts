@@ -766,9 +766,18 @@ export async function tuyen_luong(app: FastifyInstance): Promise<void> {
     const quet = await quet_vi_pham(k.thang, nd.sub);
     const gom = await gom_va_xu_ly_thang(k.thang, { tu_dong: false });
     const so = await tinh_ky_luong(k.id, k.thang);
+    // Bang CNY (nhom che_do_luong='tq') tinh NGAY trong cung nut: chu cong ty chot "mot nut
+    // lam het", khong de ke toan phai nho bam them "Tinh luong CNY" o tab rieng.
+    const cny = await tinh_ky_luong_cny(k.id, k.thang);
     await ghi_nhat_ky(nd.sub, 'tinh_ky_luong', 'ky_luong', k.id,
-      { so_phieu: so, so_cong, quet, gom }, req.ip);
-    return { ok: true, so_phieu: so, so_ngay_cong: so_cong, ky_luat: gom };
+      {
+        so_phieu: so, so_phieu_cny: cny.so_phieu, cny_thieu_luong: cny.ma_nv_thieu_luong,
+        so_cong, quet, gom,
+      }, req.ip);
+    return {
+      ok: true, so_phieu: so, so_ngay_cong: so_cong, ky_luat: gom,
+      so_phieu_cny: cny.so_phieu, cny_thieu_luong: cny.ma_nv_thieu_luong,
+    };
   });
 
   app.post('/ky-luong/:id/gui-duyet', { preHandler: can_nhan_su }, async (req) => {
@@ -1554,9 +1563,13 @@ export async function tuyen_luong(app: FastifyInstance): Promise<void> {
         + 'Hãy thu hồi về nháp trước.',
       );
     }
-    const so = await tinh_ky_luong_cny(k.id, k.thang);
-    await ghi_nhat_ky(nd.sub, 'tinh_ky_luong_cny', 'ky_luong', k.id, { so_phieu: so }, req.ip);
-    return { ok: true, so_phieu: so };
+    const kq = await tinh_ky_luong_cny(k.id, k.thang);
+    await ghi_nhat_ky(nd.sub, 'tinh_ky_luong_cny', 'ky_luong', k.id,
+      { so_phieu: kq.so_phieu, thieu_luong: kq.ma_nv_thieu_luong }, req.ip);
+    return {
+      ok: true, so_phieu: kq.so_phieu,
+      so_thieu_luong: kq.so_thieu_luong, ma_nv_thieu_luong: kq.ma_nv_thieu_luong,
+    };
   });
 
   /**
