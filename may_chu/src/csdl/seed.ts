@@ -10,6 +10,7 @@ const NGAY_LE_CO_DINH = [
   ['04-30', 'Ngay Giai phong mien Nam'],
   ['05-01', 'Ngay Quoc te Lao dong'],
   ['09-02', 'Quoc khanh'],
+  ['11-24', 'Ngày Văn hóa Việt Nam'],
 ] as const;
 
 async function main(): Promise<void> {
