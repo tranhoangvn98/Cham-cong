@@ -1,7 +1,9 @@
-// Tinh lai bang cong + luong CNY sau khi ap MUI GIO BAC KINH cho gio don OT nhan su TQ.
+// Tinh lai bang cong + luong CNY sau khi doi quy tac tang ca nhan su TQ.
 //
-//   - Gio trong don `lam_them` cua nhan su lich 'tq' duoc doi tu gio Bac Kinh (+8) ve moc
-//     he thong (+7) truoc khi giao voi lan quet (xem `moc_gio_nhap` trong quy_tac_tinh_cong.ts).
+//   - Tren NGAY LAM VIEC cua nhan su lich 'tq': so phut OT lay tu GIO TAN CA den lan QUET RA
+//     cuoi cung trong ngay (don da duyet chi la dieu kien duoc huong, KHONG lay moc gio khai
+//     bao lam can cu) — xem `phut_lam_them_da_duyet` trong quy_tac_tinh_cong.ts.
+//   - Ngay nghi / ngay le: van dung moc khai bao, doi tu gio Bac Kinh (+8) ve moc he thong (+7).
 //   - Tinh lai ngay cho 5 nhan su TQ tu 01/11 den 14/12/2026 (ky 11 + 12 con 'nhap');
 //     ky 10 da duyet KHONG dung.
 //   - Tinh lai phieu luong CNY ky 11 + 12 (giu cac khoan sua tay / nhap tay).
