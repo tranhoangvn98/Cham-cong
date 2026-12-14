@@ -101,6 +101,7 @@ export const CHUOI_ZH = {
   qn_loi_erp1: 'ERP1 未停用',
   qn_loi_m365_mo: 'M365 仍可登录',
   qn_loi_m365_phep: 'M365 仍持有许可证',
+  qn_loi_upn_sai: 'M365 正在使用其他账号登录（{upn}）——档案中保存的 UPN 有误',
 
   // ================================ bo sung ma dinh danh
   ma_bs_tieu_de: '有员工缺少系统编号',

@@ -6,7 +6,7 @@ import './moi_truong_kiem_thu.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-const { loi_m365 } = await import('../src/nhan_su/quet_nghi_viec.ts');
+const { loi_m365, bo_dau_chuan_hoa, tim_upn_khac } = await import('../src/nhan_su/quet_nghi_viec.ts');
 
 test('tai khoan con mo -> loi m365_con_mo', () => {
   assert.deepEqual(
@@ -35,4 +35,50 @@ test('da khoa va het giay phep -> khong loi', () => {
 
 test('tai khoan da xoa han -> khong phai loi (xoa la cach dong chat hon khoa)', () => {
   assert.deepEqual(loi_m365({ ton_tai: false, dang_mo: false, so_giay_phep: 0 }), []);
+});
+
+// ---------------------------------------------------------------------------------------------
+// UPN luu trong ho so bi sai (thieu dau cham...) -> PATCH 404 ma tai khoan that van mo.
+// Da gap that 11/2026: he thong luu minhhuyenkd@ trong khi Entra la minhhuyen.kd@.
+
+test('bo_dau_chuan_hoa: bo dau tieng Viet, ha chu thuong, gop khoang trang', () => {
+  assert.equal(bo_dau_chuan_hoa('Nguyễn  Minh Huyền'), 'nguyen minh huyen');
+  assert.equal(bo_dau_chuan_hoa('ĐOÀN Tường Vy'), 'doan tuong vy');
+});
+
+test('tim_upn_khac: ten khop duy nhat, UPN khac -> tra UPN that trong Entra', () => {
+  const ds = [
+    { displayName: 'Nguyễn Minh Huyền', userPrincipalName: 'minhhuyen.kd@tranhoangvietnam.com' },
+    { displayName: 'Vũ Hoàng Việt', userPrincipalName: 'hoangviet.kd@tranhoangvietnam.com' },
+  ];
+  assert.equal(
+    tim_upn_khac(ds, 'Nguyễn Minh Huyền', 'minhhuyenkd@tranhoangvietnam.com'),
+    'minhhuyen.kd@tranhoangvietnam.com',
+  );
+});
+
+test('tim_upn_khac: UPN dang luu dung thi khong co gi de sua', () => {
+  const ds = [{ displayName: 'Nguyễn Minh Huyền', userPrincipalName: 'minhhuyen.kd@tranhoangvietnam.com' }];
+  assert.equal(tim_upn_khac(ds, 'Nguyễn Minh Huyền', 'minhhuyen.kd@tranhoangvietnam.com'), null);
+});
+
+test('tim_upn_khac: nhieu nguoi cung ten -> khong doan', () => {
+  const ds = [
+    { displayName: 'Nguyễn Văn A', userPrincipalName: 'a1@tranhoangvietnam.com' },
+    { displayName: 'Nguyễn Văn A', userPrincipalName: 'a2@tranhoangvietnam.com' },
+  ];
+  assert.equal(tim_upn_khac(ds, 'Nguyễn Văn A', 'a0@tranhoangvietnam.com'), null);
+});
+
+test('tim_upn_khac: khong co ten trong Entra (da xoa han) -> null', () => {
+  const ds = [{ displayName: 'Ai Đó', userPrincipalName: 'ai.do@tranhoangvietnam.com' }];
+  assert.equal(tim_upn_khac(ds, 'Nguyễn Văn A', 'a0@tranhoangvietnam.com'), null);
+});
+
+test('tim_upn_khac: khac dau / hoa thuong van khop', () => {
+  const ds = [{ displayName: 'VU HOANG VIET', userPrincipalName: 'hoangviet.kd@tranhoangvietnam.com' }];
+  assert.equal(
+    tim_upn_khac(ds, 'Vũ Hoàng Việt', 'hoangvietkd@tranhoangvietnam.com'),
+    'hoangviet.kd@tranhoangvietnam.com',
+  );
 });

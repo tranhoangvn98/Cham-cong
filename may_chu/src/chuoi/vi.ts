@@ -102,6 +102,7 @@ export const CHUOI_VI = {
   qn_loi_erp1: 'ERP1 chưa khóa',
   qn_loi_m365_mo: 'M365 vẫn đăng nhập được',
   qn_loi_m365_phep: 'M365 còn giấy phép',
+  qn_loi_upn_sai: 'M365 đăng nhập bằng tài khoản khác ({upn}) — UPN lưu trong hồ sơ bị sai',
 
   // ================================ bo sung ma dinh danh
   ma_bs_tieu_de: 'Có nhân sự còn thiếu mã định danh',

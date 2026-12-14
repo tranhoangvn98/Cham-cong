@@ -336,6 +336,14 @@ export async function chan_dang_nhap_va_rut_giay_phep(upn: string): Promise<void
     body: JSON.stringify(dung_than_chan_dang_nhap()),
     signal: AbortSignal.timeout(HET_GIO_MS),
   });
+  // 404 = tai khoan khong ton tai trong Entra (da bi xoa han, hoac UPN luu sai). Xoa han
+  // la cach dong CHAT HON khoa, nen coi nhu da thu hoi xong. KHONG nem loi: su kien se
+  // quay vong vo han (da gap that 23/11-14/12/2026: UPN luu thieu dau cham -> 404 lap 517 lan).
+  // Truong hop UPN luu sai duoc job quet (quet_nghi_viec.ts) phat hien qua doi chieu ten.
+  if (khoa.status === 404) {
+    console.info(`[ms365] ${upn}: khong ton tai trong Entra (404) - coi nhu da thu hoi xong`);
+    return;
+  }
   if (!khoa.ok) {
     throw new Error(`Graph từ chối chặn đăng nhập ${upn} (HTTP ${khoa.status})`);
   }

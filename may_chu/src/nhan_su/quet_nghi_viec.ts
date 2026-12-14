@@ -25,7 +25,7 @@ export interface TrangThaiM365 {
   so_giay_phep: number;
 }
 
-export type LoiNghiViec = 'erp1_chua_khoa' | 'm365_con_mo' | 'm365_con_giay_phep';
+export type LoiNghiViec = 'erp1_chua_khoa' | 'm365_con_mo' | 'm365_con_giay_phep' | 'm365_upn_sai';
 
 /**
  * Danh gia mot tai khoan M365 — ham THUAN de khoa quy tac bang test.
@@ -67,11 +67,77 @@ async function doc_entra(upn: string): Promise<TrangThaiM365 | null> {
   }
 }
 
+/** Mot tai khoan trong danh sach Entra — du de doi chieu TEN voi UPN. */
+export interface UserEntra {
+  displayName: string;
+  userPrincipalName: string;
+}
+
+/** Bo dau tieng Viet + ha chu thuong + gop khoang trang de so khop ten. */
+export function bo_dau_chuan_hoa(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/đ/g, 'd')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9 ]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Tim UPN THAT cua mot nguoi khi UPN dang luu khong ton tai trong Entra.
+ *
+ * Chi tra khi ten khop DUY NHAT mot tai khoan VA UPN cua no khac UPN dang luu — nhieu
+ * nguoi cung ten thi khong doan (tra null). Da gap that: he thong luu `minhhuyenkd@`
+ * trong khi Entra la `minhhuyen.kd@` -> moi lan thu hoi PATCH 404, tai khoan that van mo.
+ */
+export function tim_upn_khac(ds: UserEntra[], ho_ten: string, upn_luu: string): string | null {
+  const ten = bo_dau_chuan_hoa(ho_ten);
+  if (ten === '') return null;
+  const khac = ds.filter((u) => bo_dau_chuan_hoa(u.displayName) === ten)
+    .filter((u) => u.userPrincipalName.toLowerCase() !== upn_luu.toLowerCase());
+  return khac.length === 1 ? khac[0]!.userPrincipalName : null;
+}
+
+/** Doc toan bo tai khoan Entra (toi da 10 trang) — chi goi khi can doi chieu ten. */
+async function tai_ds_entra(): Promise<UserEntra[] | null> {
+  if (!cau_hinh.ms365_nghi_viec.bat) return null;
+  try {
+    const token = await lay_token_graph();
+    const ds: UserEntra[] = [];
+    let url: string | undefined =
+      `${cau_hinh.mail.goc_graph}/users?$select=displayName,userPrincipalName&$top=999`;
+    for (let trang = 0; trang < 10 && url !== undefined; trang++) {
+      const res = await fetch(url, {
+        headers: { authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(HET_GIO_MS),
+      });
+      if (!res.ok) return null;
+      const j = (await res.json().catch(() => ({}))) as {
+        value?: { displayName?: string; userPrincipalName?: string }[];
+        '@odata.nextLink'?: string;
+      };
+      for (const u of j.value ?? []) {
+        if (u.displayName !== undefined && u.userPrincipalName !== undefined) {
+          ds.push({ displayName: u.displayName, userPrincipalName: u.userPrincipalName });
+        }
+      }
+      url = j['@odata.nextLink'];
+    }
+    return ds;
+  } catch {
+    return null;
+  }
+}
+
 export interface DongLoi {
   ma_nv: string;
   ho_ten: string;
   ngay_nghi_viec: string | null;
   upn: string | null;
+  /** UPN THAT tim thay trong Entra khi UPN dang luu bi sai (loi `m365_upn_sai`). */
+  upn_entra: string | null;
   loi: LoiNghiViec[];
   /** Tai khoan M365 khong doc duoc (chua co UPN, Graph loi) — can nguoi kiem tra tay. */
   khong_kiem_tra_duoc: boolean;
@@ -116,8 +182,14 @@ export async function quet_nghi_viec_chua_khoa(): Promise<KetQuaQuetNghiViec> {
 
   const kq: KetQuaQuetNghiViec = { so_da_nghi: ds.length, so_loi: 0, so_khong_kiem_tra_duoc: 0, ds: [] };
 
+  // Danh sach Entra tai LUOI (chi khi gap UPN 404 dau tien): dung de doi chieu ten khi
+  // UPN dang luu khong ton tai — phan biet "tai khoan da xoa han" (binh thuong) voi
+  // "UPN luu sai, tai khoan that van mo duoi UPN khac" (lo hong da gap that 11/2026).
+  let dsEntra: UserEntra[] | null | undefined;
+
   for (const d of ds) {
     const loi: LoiNghiViec[] = [];
+    let upn_entra: string | null = null;
 
     // ERP1: chua co su kien gui thanh cong nghia la chua ai bao ERP1 khoa tai khoan.
     if (kiem_erp1 && d.erp1_da_bao === 0) loi.push('erp1_chua_khoa');
@@ -130,8 +202,24 @@ export async function quet_nghi_viec_chua_khoa(): Promise<KetQuaQuetNghiViec> {
         khong_kiem_tra_duoc = true;
       } else {
         const tt = await doc_entra(upn);
-        if (tt === null) khong_kiem_tra_duoc = true;
-        else loi.push(...loi_m365(tt));
+        if (tt === null) {
+          khong_kiem_tra_duoc = true;
+        } else if (!tt.ton_tai) {
+          // UPN luu khong co trong Entra. Neu tim thay dung NGUOI NAY duoi UPN khac va
+          // tai khoan that con mo / con giay phep -> loi that, sua UPN roi thu hoi lai.
+          dsEntra ??= await tai_ds_entra();
+          const upnKhac = dsEntra === null ? null : tim_upn_khac(dsEntra, d.ho_ten, upn);
+          if (upnKhac !== null) {
+            const that = await doc_entra(upnKhac);
+            if (that === null) khong_kiem_tra_duoc = true;
+            else if (that.ton_tai && (that.dang_mo || that.so_giay_phep > 0)) {
+              loi.push('m365_upn_sai');
+              upn_entra = upnKhac;
+            }
+          }
+        } else {
+          loi.push(...loi_m365(tt));
+        }
       }
     }
 
@@ -144,6 +232,7 @@ export async function quet_nghi_viec_chua_khoa(): Promise<KetQuaQuetNghiViec> {
       ho_ten: d.ho_ten,
       ngay_nghi_viec: d.ngay_nghi_viec,
       upn: upn === '' ? null : upn,
+      upn_entra,
       loi,
       khong_kiem_tra_duoc,
     });
@@ -167,7 +256,9 @@ async function bao_hr(kq: KetQuaQuetNghiViec): Promise<void> {
   const mo_ta = (nn: NgonNgu): string => kq.ds
     .filter((d) => d.loi.length > 0)
     .map((d) => {
-      const phan = d.loi.map((l) => tra_chuoi(nn, ma_khoa_loi(l))).join(', ');
+      const phan = d.loi
+        .map((l) => tra_chuoi(nn, ma_khoa_loi(l), { upn: d.upn_entra ?? '' }))
+        .join(', ');
       return `${d.ma_nv} ${d.ho_ten}: ${phan}`;
     })
     .join('; ');
@@ -184,8 +275,11 @@ async function bao_hr(kq: KetQuaQuetNghiViec): Promise<void> {
   }
 }
 
-function ma_khoa_loi(loi: LoiNghiViec): 'qn_loi_erp1' | 'qn_loi_m365_mo' | 'qn_loi_m365_phep' {
+function ma_khoa_loi(
+  loi: LoiNghiViec,
+): 'qn_loi_erp1' | 'qn_loi_m365_mo' | 'qn_loi_m365_phep' | 'qn_loi_upn_sai' {
   if (loi === 'erp1_chua_khoa') return 'qn_loi_erp1';
   if (loi === 'm365_con_mo') return 'qn_loi_m365_mo';
-  return 'qn_loi_m365_phep';
+  if (loi === 'm365_con_giay_phep') return 'qn_loi_m365_phep';
+  return 'qn_loi_upn_sai';
 }
