@@ -1725,6 +1725,8 @@ interface PhieuCny {
   so_ngay_cong_chuan: string;
   so_ngay_cong_thuc: string;
   luong_theo_cong: string;
+  phut_ot: number;
+  tien_ot: string;
   so_chuyen_keo_xe: number | null;
   so_xe_dong: number | null;
   so_video_dong: number | null;
@@ -1816,6 +1818,8 @@ function BangCny(
                 <th className="canh-phai">Phụ cấp</th>
                 <th className="canh-phai">Công</th>
                 <th className="canh-phai">Lương theo công</th>
+                <th className="canh-phai">Tăng ca (phút)</th>
+                <th className="canh-phai">Tiền tăng ca</th>
                 <th className="canh-phai">Ăn trưa</th>
                 <th className="canh-phai">Kéo xe</th>
                 <th className="canh-phai">Đóng xe</th>
@@ -1839,6 +1843,8 @@ function BangCny(
                     {Number(p.so_ngay_cong_thuc)}/{Number(p.so_ngay_cong_chuan)}
                   </td>
                   <td className="canh-phai">{tien(p.luong_theo_cong)}</td>
+                  <td className="canh-phai">{p.phut_ot > 0 ? p.phut_ot : <span className="mo-ta">—</span>}</td>
+                  <td className="canh-phai">{tien(p.tien_ot)}</td>
                   <td className="canh-phai">{tien(p.pc_an_trua)}</td>
                   <td className="canh-phai">{tien(p.hoa_hong_keo_xe)}</td>
                   <td className="canh-phai">{tien(p.pc_dong_xe)}</td>
@@ -1864,6 +1870,8 @@ function BangCny(
                 <td className="canh-phai"><strong>{tien(phieu.reduce((a, p) => a + Number(p.phu_cap), 0))}</strong></td>
                 <td className="canh-phai mo-ta">—</td>
                 <td className="canh-phai"><strong>{tien(phieu.reduce((a, p) => a + Number(p.luong_theo_cong), 0))}</strong></td>
+                <td className="canh-phai"><strong>{phieu.reduce((a, p) => a + Number(p.phut_ot), 0)}</strong></td>
+                <td className="canh-phai"><strong>{tien(phieu.reduce((a, p) => a + Number(p.tien_ot), 0))}</strong></td>
                 <td className="canh-phai"><strong>{tien(phieu.reduce((a, p) => a + Number(p.pc_an_trua), 0))}</strong></td>
                 <td className="canh-phai"><strong>{tien(phieu.reduce((a, p) => a + Number(p.hoa_hong_keo_xe), 0))}</strong></td>
                 <td className="canh-phai"><strong>{tien(phieu.reduce((a, p) => a + Number(p.pc_dong_xe), 0))}</strong></td>
@@ -1944,6 +1952,10 @@ function HopThoaiSuaPhieuCny(
         trên 12 xe đóng được 100 ¥/xe, đủ video cho mọi xe (số video ≥ số xe) thưởng thêm 300 ¥.
         Ăn trưa 13 ¥/ngày có mặt và phạt đi muộn (31–60 phút: 20 ¥/lần, trên 60 phút: 50 ¥/lần)
         do hệ thống tự tính từ chấm công.
+      </p>
+      <p className="mo-ta">
+        Tăng ca kỳ này: <strong>{phieu.phut_ot} phút</strong> → <strong>{tien(phieu.tien_ot)} ¥</strong>
+        {' '}(hệ số 1,5 cho mọi giờ — do hệ thống tính từ đơn tăng ca đã duyệt).
       </p>
 
       <h3 style={{ margin: '1rem 0 0.5rem' }}>Điều chỉnh riêng kỳ này (¥)</h3>

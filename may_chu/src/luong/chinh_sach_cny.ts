@@ -22,6 +22,11 @@ export const CHINH_SACH_CNY = {
   muon_phat_1: 20,
   muon_moc_2: 60,
   muon_phat_2: 50,
+  /**
+   * Tang ca: MOI gio tang ca = 1,5 lan luong gio (YC chu doanh nghiep 14/12/2026).
+   * Khoi CNY KHONG tach he so ngay thuong / Chu nhat / ngay le nhu khoi VND.
+   */
+  he_so_ot: 1.5,
 } as const;
 
 /** Lam tron 2 chu so thap phan (tien CNY co hao). */
@@ -68,4 +73,22 @@ export function tinh_phat_di_muon(ds_phut_muon: readonly number[]): PhatDiMuon {
       + so_lan_muon_60 * CHINH_SACH_CNY.muon_phat_2,
     ),
   };
+}
+
+/**
+ * Tien tang ca CNY — HAM THUAN.
+ *
+ * Don gia gio = (luong co ban + phu cap) / (cong chuan x 8). Nhan voi so gio tang ca va
+ * he so 1,5 DUY NHAT cho moi gio (ke ca gio lam trong Chu nhat / ngay le — YC 14/12/2026).
+ * Cong chuan <= 0 (chua co lich) hoac khong co phut OT -> 0.
+ */
+export function tinh_tien_ot_cny(
+  luong_co_ban: number,
+  phu_cap: number,
+  cong_chuan: number,
+  phut_ot: number,
+): number {
+  if (!(cong_chuan > 0) || !(phut_ot > 0)) return 0;
+  const don_gia_gio = (luong_co_ban + phu_cap) / (cong_chuan * 8);
+  return lam_tron(don_gia_gio * (phut_ot / 60) * CHINH_SACH_CNY.he_so_ot);
 }

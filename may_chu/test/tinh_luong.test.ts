@@ -603,6 +603,7 @@ test('tom tat CNY: nhom TQ khong co ai trong ky tra ve 0', () => {
 // khi du video; di muon 31-60 phut = 20 te, tren 60 phut = 50 te (muc cao THAY THE).
 const {
   tinh_pc_an_trua, tinh_hoa_hong_keo_xe, tinh_pc_dong_xe, tinh_phat_di_muon,
+  tinh_tien_ot_cny,
 } = await import('../src/luong/chinh_sach_cny.ts');
 
 test('an trua CNY: 13 te moi ngay co mat', () => {
@@ -645,6 +646,23 @@ test('phat di muon: 31-60 phut 20 te, tren 60 phut 50 te — THAY THE, khong con
   // 31, 45, 60 -> 3 lan muc 1; 61, 90 -> 2 lan muc 2. 3*20 + 2*50 = 160.
   const kq = tinh_phat_di_muon([20, 31, 45, 60, 61, 90]);
   assert.deepEqual(kq, { so_lan_muon_30: 3, so_lan_muon_60: 2, tien: 160 });
+});
+
+// -------------------------------------------------- tang ca CNY (YC 14/12/2026)
+// Nhom Trung Quoc HUONG tang ca nhu nguoi Viet nhung CHI MOT he so 1,5 cho moi gio —
+// khong tach ngay thuong / Chu nhat / ngay le (khong x2, khong x3).
+test('tang ca CNY: MOI gio x1,5, khong phan biet ngay thuong / Chu nhat / ngay le', () => {
+  // 3.500 CNY, chuan 28 cong, 1 gio: 3500/(28*8) = 15,625 -> x1,5 = 23,4375 -> 23,44.
+  assert.equal(tinh_tien_ot_cny(3500, 0, 28, 60), 23.44);
+  // 1.262 phut cua HUANG LI HUA ky 11/2026 -> 492,97 (neu tach ngay se ra 496,74).
+  assert.equal(tinh_tien_ot_cny(3500, 0, 28, 1262), 492.97);
+  // Phu cap cong vao don gia gio: (3500+500)/(224) x 1,5 = 26,79.
+  assert.equal(tinh_tien_ot_cny(3500, 500, 28, 60), 26.79);
+});
+
+test('tang ca CNY: khong co phut hoac chuan 0 thi 0', () => {
+  assert.equal(tinh_tien_ot_cny(3500, 0, 28, 0), 0);
+  assert.equal(tinh_tien_ot_cny(3500, 0, 0, 120), 0);
 });
 
 // ---------------------------------------------------- ngay nghi huong luong cua thang (03/12/2026)

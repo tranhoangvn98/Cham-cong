@@ -12,6 +12,7 @@ import {
 import { tom_tat_cny, type DongNguoiCny, type KetQuaTinhCny } from './ket_qua_cny.ts';
 import {
   tinh_hoa_hong_keo_xe, tinh_pc_an_trua, tinh_pc_dong_xe, tinh_phat_di_muon,
+  tinh_tien_ot_cny,
 } from './chinh_sach_cny.ts';
 
 /** Lam tron ve 2 chu so thap phan (CNY co jiao/fen). */
@@ -27,6 +28,8 @@ interface DongNhanVienCny extends DongNguoiCny {
   so_cong: number;
   /** So ngay CO MAT (trang_thai='co_mat', ke ca ngay 0,5 cong) — can cu phu cap an trua. */
   so_ngay_co_mat: number;
+  /** Phut tang ca trong ky (tu bang_cong_ngay, da qua don lam_them + ket qua OT duyet). */
+  phut_ot: number;
   lich_nghi_ma: string;
   /** Ghi de T7 theo khoi: true = nua cong, false = du cong, null = theo tham so chung. */
   t7_nua_cong_khoi: boolean | null;
@@ -79,6 +82,7 @@ export async function tinh_ky_luong_cny(
             coalesce(cl.cac_ngay_lam, '{1,2,3,4,5}')             as cac_ngay_lam,
             coalesce(bc.so_cong, 0)::float8                       as so_cong,
             coalesce(bc.so_ngay_co_mat, 0)::int                   as so_ngay_co_mat,
+            coalesce(bc.phut_ot, 0)::int                          as phut_ot,
             coalesce(nlv.lich_nghi_ma, 'vn')                     as lich_nghi_ma,
             kh.t7_nua_cong                                        as t7_nua_cong_khoi,
             nv.cong_chuan_thang::float8                           as cong_chuan_rieng,
@@ -95,7 +99,8 @@ export async function tinh_ky_luong_cny(
        ) ql on true
        left join lateral (
          select coalesce(sum(so_cong), 0) as so_cong,
-                count(*) filter (where trang_thai = 'co_mat') as so_ngay_co_mat
+                count(*) filter (where trang_thai = 'co_mat') as so_ngay_co_mat,
+                coalesce(sum(phut_ot), 0) as phut_ot
            from bang_cong_ngay
           where nhan_vien_id = nv.id and ngay >= $1 and ngay <= $2
        ) bc on true
@@ -194,6 +199,10 @@ export async function tinh_ky_luong_cny(
         ? 0
         : cny((nv.luong_co_ban + nv.phu_cap) * (cong_tinh / chuan));
 
+      // Tang ca CNY (YC 14/12/2026): MOI gio tang ca chi nhan 1,5 — khong tach ngay thuong /
+      // Chu nhat / ngay le nhu khoi VND. Phut OT da qua don lam_them + ket qua OT duyet.
+      const tien_ot = tinh_tien_ot_cny(nv.luong_co_ban, nv.phu_cap, chuan, nv.phut_ot);
+
       // Phu cap dong (chinh sach HR 03/12/2026 — xem chinh_sach_cny.ts):
       // an trua theo ngay co mat; hoa hong keo xe va dong xe theo so lieu nhap tay tren phieu;
       // phat di muon dem tu bang cong (muc 50 te THAY THE muc 20 te, khong cong don).
@@ -203,24 +212,26 @@ export async function tinh_ky_luong_cny(
       const muon = tinh_phat_di_muon(muon_theo_nguoi.get(nv.nhan_vien_id) ?? []);
 
       const tong_thu_nhap = cny(
-        luong_theo_cong + pc_an_trua + hoa_hong_keo_xe + pc_dong_xe + thuong + phu_cap_khac,
+        luong_theo_cong + tien_ot + pc_an_trua + hoa_hong_keo_xe + pc_dong_xe
+        + thuong + phu_cap_khac,
       );
       const thuc_linh = cny(tong_thu_nhap - tru_khac - muon.tien);
 
       await khach.query(
         `insert into phieu_luong_cny
            (ky_luong_id, nhan_vien_id, luong_co_ban, phu_cap, so_ngay_cong_chuan,
-            so_ngay_cong_thuc, luong_theo_cong, thuong, phu_cap_khac, tru_khac,
+            so_ngay_cong_thuc, luong_theo_cong, phut_ot, tien_ot, thuong, phu_cap_khac, tru_khac,
             so_chuyen_keo_xe, so_xe_dong, so_video_dong,
             pc_an_trua, hoa_hong_keo_xe, pc_dong_xe,
             so_lan_muon_30, so_lan_muon_60, tru_di_muon,
             tong_thu_nhap, thuc_linh, tinh_luc)
-         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21, now())
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23, now())
          on conflict (ky_luong_id, nhan_vien_id) do update set
            luong_co_ban = excluded.luong_co_ban, phu_cap = excluded.phu_cap,
            so_ngay_cong_chuan = excluded.so_ngay_cong_chuan,
            so_ngay_cong_thuc = excluded.so_ngay_cong_thuc,
            luong_theo_cong = excluded.luong_theo_cong,
+           phut_ot = excluded.phut_ot, tien_ot = excluded.tien_ot,
            so_chuyen_keo_xe = excluded.so_chuyen_keo_xe,
            so_xe_dong = excluded.so_xe_dong, so_video_dong = excluded.so_video_dong,
            pc_an_trua = excluded.pc_an_trua, hoa_hong_keo_xe = excluded.hoa_hong_keo_xe,
@@ -231,7 +242,7 @@ export async function tinh_ky_luong_cny(
            tinh_luc = now()`,
         [
           ky_luong_id, nv.nhan_vien_id, nv.luong_co_ban, nv.phu_cap, chuan,
-          cong_tinh, luong_theo_cong, thuong, phu_cap_khac, tru_khac,
+          cong_tinh, luong_theo_cong, nv.phut_ot, tien_ot, thuong, phu_cap_khac, tru_khac,
           so_chuyen_keo_xe, so_xe_dong, so_video_dong,
           pc_an_trua, hoa_hong_keo_xe, pc_dong_xe,
           muon.so_lan_muon_30, muon.so_lan_muon_60, muon.tien,

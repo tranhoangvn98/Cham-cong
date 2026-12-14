@@ -1775,7 +1775,8 @@ async function bang_cny_xuat(
   const phieu = await truy_van<Record<string, unknown>>(
     `select nv.ma_nv, nv.ho_ten, pb.ten as phong_ban,
             p.luong_co_ban, p.phu_cap, p.so_ngay_cong_chuan, p.so_ngay_cong_thuc,
-            p.luong_theo_cong, p.thuong, p.phu_cap_khac, p.tru_khac, p.tong_thu_nhap, p.thuc_linh
+            p.luong_theo_cong, p.phut_ot, p.tien_ot,
+            p.thuong, p.phu_cap_khac, p.tru_khac, p.tong_thu_nhap, p.thuc_linh
        from phieu_luong_cny p
        join nhan_vien nv on nv.id = p.nhan_vien_id
        left join phong_ban pb on pb.id = nv.phong_ban_id
@@ -1785,14 +1786,16 @@ async function bang_cny_xuat(
   );
   const tieu_de = [
     'Mã NV', 'Họ tên', 'Phòng ban', 'Lương cơ bản (CNY)', 'Phụ cấp (CNY)',
-    'Công chuẩn', 'Công thực', 'Lương theo công (CNY)', 'Thưởng (CNY)',
+    'Công chuẩn', 'Công thực', 'Lương theo công (CNY)',
+    'Tăng ca (phút)', 'Tiền tăng ca (CNY)', 'Thưởng (CNY)',
     'Phụ cấp khác (CNY)', 'Trừ khác (CNY)', 'Tổng thu nhập (CNY)', 'Thực lĩnh (CNY)',
   ];
   const hang: (string | number)[][] = phieu.map((p) => [
     String(p['ma_nv'] ?? ''), String(p['ho_ten'] ?? ''), String(p['phong_ban'] ?? ''),
     Number(p['luong_co_ban']), Number(p['phu_cap']),
     Number(p['so_ngay_cong_chuan']), Number(p['so_ngay_cong_thuc']),
-    Number(p['luong_theo_cong']), Number(p['thuong']), Number(p['phu_cap_khac']),
+    Number(p['luong_theo_cong']), Number(p['phut_ot']), Number(p['tien_ot']),
+    Number(p['thuong']), Number(p['phu_cap_khac']),
     Number(p['tru_khac']), Number(p['tong_thu_nhap']), Number(p['thuc_linh']),
   ]);
   return { tieu_de, hang };
