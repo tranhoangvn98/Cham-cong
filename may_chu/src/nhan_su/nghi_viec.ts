@@ -89,17 +89,22 @@ export async function cho_nghi_viec(
     luc: new Date(Date.now() + OFFSET_MAY_MS).toISOString(),
   }, khach);
 
-  // Microsoft: chan dang nhap + rut giay phep. Khong co email Microsoft thi bo qua —
-  // khong ghi su kien khong bao gio gui duoc (chi day bang hop thu vo ich).
+  // Microsoft: chan dang nhap + rut giay phep. Chon UPN theo thu tu: email_microsoft cua
+  // tai khoan -> email cua ho so (truong hop cu chi ghi o nhan_vien.email). Khong co dia chi
+  // nao hop le thi bo qua — khong ghi su kien khong bao gio gui duoc (chi day bang hop thu vo ich).
   const tai_khoan = (
     await khach.query<{ email_microsoft: string | null }>(
       `select email_microsoft from nguoi_dung
-        where nhan_vien_id = $1 and email_microsoft is not null
+        where nhan_vien_id = $1 and email_microsoft is not null and trim(email_microsoft) <> ''
+        order by email_microsoft
         limit 1`,
       [nhan_vien_id],
     )
   ).rows[0];
-  const upn = tai_khoan?.email_microsoft ?? null;
+  const upnHopLe = [tai_khoan?.email_microsoft, dong.email]
+    .map((x) => (x ?? '').trim())
+    .find((x) => x.includes('@'));
+  const upn = upnHopLe ?? null;
   if (upn !== null) {
     await ghi_su_kien('ms365.nghi_viec', { ma_nv: dong.ma_nv, upn }, khach);
   }

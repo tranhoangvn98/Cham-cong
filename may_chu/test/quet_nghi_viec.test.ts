@@ -6,7 +6,8 @@ import './moi_truong_kiem_thu.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-const { loi_m365, bo_dau_chuan_hoa, tim_upn_khac } = await import('../src/nhan_su/quet_nghi_viec.ts');
+const { loi_m365, bo_dau_chuan_hoa, tim_upn_khac, co_loi_m365_tu_sua } =
+  await import('../src/nhan_su/quet_nghi_viec.ts');
 
 test('tai khoan con mo -> loi m365_con_mo', () => {
   assert.deepEqual(
@@ -35,6 +36,20 @@ test('da khoa va het giay phep -> khong loi', () => {
 
 test('tai khoan da xoa han -> khong phai loi (xoa la cach dong chat hon khoa)', () => {
   assert.deepEqual(loi_m365({ ton_tai: false, dang_mo: false, so_giay_phep: 0 }), []);
+});
+
+// ---------------------------------------------------------------------------------------------
+// Job quet TU XU LY: loi M365 nao thi goi chan dang nhap + rut giay phep, khong chi bao dong.
+
+test('co_loi_m365_tu_sua: con mo / con giay phep / UPN sai deu tu sua duoc', () => {
+  assert.equal(co_loi_m365_tu_sua(['m365_con_mo']), true);
+  assert.equal(co_loi_m365_tu_sua(['m365_con_giay_phep']), true);
+  assert.equal(co_loi_m365_tu_sua(['m365_upn_sai']), true);
+});
+
+test('co_loi_m365_tu_sua: loi ERP1 hoac khong co loi thi khong phai viec cua M365', () => {
+  assert.equal(co_loi_m365_tu_sua(['erp1_chua_khoa']), false);
+  assert.equal(co_loi_m365_tu_sua([]), false);
 });
 
 // ---------------------------------------------------------------------------------------------

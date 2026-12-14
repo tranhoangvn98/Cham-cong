@@ -1,20 +1,25 @@
-// Quet nguoi DA NGHI ma tai khoan ERP1 / Microsoft 365 van con mo.
+// Quet nguoi DA NGHI ma tai khoan ERP1 / Microsoft 365 van con mo — va TU XU LY.
 //
 // VI SAO PHAI CO JOB NAY: nghiep vu nghi viec ghi su kien vao hop thu di, nhung mot su kien
 // "da gui thanh cong" chi chung minh BEN NHAN DA TRA LOI 2xx — khong chung minh tai khoan da
-// bi khoa. Ba loi da tung xay ra that o he thong nay:
+// bi khoa. Ba kieu loi da tung xay ra that o he thong nay:
 //   * hop thu di tac, su kien nam im (xem v1.122.9) — nguoi nghi van dang nhap duoc;
 //   * ben nhan tra 2xx nhung xu ly loi nghiep vu cua no;
-//   * su kien bi danh dau bo qua bang tay (vu Quynh Anh, vu ERP147) roi khong ai nhac lai.
-// Khong co job nay thi ca ba deu chi lo ra khi da qua muon.
+//   * su kien bi danh dau bo qua bang tay (vu Quynh Anh, vu ERP147) roi khong ai nhac lai;
+//   * UPN luu sai (thieu dau cham) -> PATCH 404, tai khoan that van mo (11/2026).
+// Khong co job nay thi ca bon deu chi lo ra khi da qua muon.
 //
 // Nguon "da nghi" la trang thai trong CHINH he thong cham cong (`dang_hoat_dong = false`) —
-// do la noi nghiep vu nghi viec duoc ghi. Job khong tu sua gi ca: no chi bao dong.
+// do la noi nghiep vu nghi viec duoc ghi. Moi ngay (lich_chay.ts) job doi chieu trang thai
+// THAT tu Entra; thay tai khoan nao con mo / con giay phep thi TU chan dang nhap, thu hoi
+// phien, rut giay phep (neu UPN luu sai thi thao tac tren UPN that tim duoc roi sua lai ho
+// so). Con lai viec gi khong tu sua duoc (ERP1, Graph loi) moi bao chuong cho HR/admin.
 import { cau_hinh } from '../cau_hinh.ts';
 import { truy_van } from '../csdl/ket_noi.ts';
 import { lay_token_graph } from '../su_kien/gui_email.ts';
 import { gui_ngam } from '../su_kien/thong_bao_day.ts';
 import { chuan_ngon_ngu, tra_chuoi, type NgonNgu } from '../chuoi/chi_muc.ts';
+import { chan_dang_nhap_va_rut_giay_phep } from './ms365.ts';
 
 const HET_GIO_MS = 20_000;
 
@@ -40,6 +45,11 @@ export function loi_m365(t: TrangThaiM365): LoiNghiViec[] {
   if (t.dang_mo) loi.push('m365_con_mo');
   if (t.so_giay_phep > 0) loi.push('m365_con_giay_phep');
   return loi;
+}
+
+/** Loi M365 co the TU SUA duoc: chan dang nhap + thu hoi phien + rut giay phep. */
+export function co_loi_m365_tu_sua(loi: LoiNghiViec[]): boolean {
+  return loi.some((l) => l === 'm365_con_mo' || l === 'm365_con_giay_phep' || l === 'm365_upn_sai');
 }
 
 /** Doc trang thai that cua mot tai khoan trong Entra. null = khong doc duoc (mang/quyen). */
@@ -139,15 +149,28 @@ export interface DongLoi {
   /** UPN THAT tim thay trong Entra khi UPN dang luu bi sai (loi `m365_upn_sai`). */
   upn_entra: string | null;
   loi: LoiNghiViec[];
+  /** Loi khi lan tu sua vua roi (chan/rut that bai) — de nguoi xu ly biet vi sao. */
+  loi_tu_sua: string | null;
   /** Tai khoan M365 khong doc duoc (chua co UPN, Graph loi) — can nguoi kiem tra tay. */
   khong_kiem_tra_duoc: boolean;
 }
 
+/** Mot tai khoan da duoc job TU chan dang nhap + rut giay phep trong vong nay. */
+export interface DongDaTuSua {
+  ma_nv: string;
+  ho_ten: string;
+  upn: string | null;
+}
+
 export interface KetQuaQuetNghiViec {
   so_da_nghi: number;
+  /** Con ton dong sau khi tu sua — can nguoi xu ly. */
   so_loi: number;
+  /** So tai khoan da tu chan + rut giay phep thanh cong trong vong nay. */
+  so_da_tu_sua: number;
   so_khong_kiem_tra_duoc: number;
   ds: DongLoi[];
+  ds_da_tu_sua: DongDaTuSua[];
 }
 
 /**
@@ -161,7 +184,7 @@ export async function quet_nghi_viec_chua_khoa(): Promise<KetQuaQuetNghiViec> {
   const kiem_erp1 = cau_hinh.erp1.webhook_url !== '';
   const kiem_m365 = cau_hinh.ms365_nghi_viec.bat;
   if (!kiem_erp1 && !kiem_m365) {
-    return { so_da_nghi: 0, so_loi: 0, so_khong_kiem_tra_duoc: 0, ds: [] };
+    return { so_da_nghi: 0, so_loi: 0, so_da_tu_sua: 0, so_khong_kiem_tra_duoc: 0, ds: [], ds_da_tu_sua: [] };
   }
 
   const ds = await truy_van<{
@@ -180,7 +203,10 @@ export async function quet_nghi_viec_chua_khoa(): Promise<KetQuaQuetNghiViec> {
       order by nv.ngay_nghi_viec desc nulls last, nv.ma_nv`,
   );
 
-  const kq: KetQuaQuetNghiViec = { so_da_nghi: ds.length, so_loi: 0, so_khong_kiem_tra_duoc: 0, ds: [] };
+  const kq: KetQuaQuetNghiViec = {
+    so_da_nghi: ds.length, so_loi: 0, so_da_tu_sua: 0, so_khong_kiem_tra_duoc: 0,
+    ds: [], ds_da_tu_sua: [],
+  };
 
   // Danh sach Entra tai LUOI (chi khi gap UPN 404 dau tien): dung de doi chieu ten khi
   // UPN dang luu khong ton tai — phan biet "tai khoan da xoa han" (binh thuong) voi
@@ -223,6 +249,48 @@ export async function quet_nghi_viec_chua_khoa(): Promise<KetQuaQuetNghiViec> {
       }
     }
 
+    // TU XU LY: nguoi da nghi ma tai khoan con mo / con giay phep -> chan dang nhap +
+    // thu hoi phien + rut giay phep NGAY trong vong quet. Neu UPN luu sai thi thao tac
+    // tren UPN that tim duoc, roi sua lai UPN trong ho so de lan sau khong sai tiep.
+    let loi_tu_sua: string | null = null;
+    let da_tu_sua = false;
+    if (co_loi_m365_tu_sua(loi)) {
+      const upnDich = upn_entra ?? upn;
+      try {
+        await chan_dang_nhap_va_rut_giay_phep(upnDich);
+        // Doc lai trang thai THAT sau khi sua: Graph co the tu choi ngam hoac giay phep
+        // duoc gan lai. null = khong doc duoc -> tin lan goi sua vua thanh cong.
+        const sau = await doc_entra(upnDich);
+        const conLai = sau !== null && sau.ton_tai ? loi_m365(sau) : [];
+        if (conLai.length > 0) {
+          loi.splice(0, loi.length, ...conLai);
+        } else {
+          if (upn_entra !== null) {
+            try {
+              await sua_upn_ho_so(d.ma_nv, upn, upn_entra);
+            } catch (loiUpn) {
+              console.warn(`[quet nghi viec] khong sua duoc UPN ${d.ma_nv}: `
+                + `${(loiUpn as Error).message}`);
+            }
+          }
+          da_tu_sua = true;
+          loi.length = 0;
+        }
+      } catch (loiSua) {
+        loi_tu_sua = (loiSua as Error).message.slice(0, 300);
+      }
+    }
+
+    if (da_tu_sua) {
+      kq.so_da_tu_sua += 1;
+      kq.ds_da_tu_sua.push({
+        ma_nv: d.ma_nv,
+        ho_ten: d.ho_ten,
+        upn: upn_entra ?? (upn === '' ? null : upn),
+      });
+      continue;
+    }
+
     if (loi.length === 0 && !khong_kiem_tra_duoc) continue;
     if (loi.length > 0) kq.so_loi += 1;
     else kq.so_khong_kiem_tra_duoc += 1;
@@ -234,12 +302,40 @@ export async function quet_nghi_viec_chua_khoa(): Promise<KetQuaQuetNghiViec> {
       upn: upn === '' ? null : upn,
       upn_entra,
       loi,
+      loi_tu_sua,
       khong_kiem_tra_duoc,
     });
   }
 
   if (kq.so_loi > 0) await bao_hr(kq);
   return kq;
+}
+
+/**
+ * Sua UPN luu trong ho so ve UPN THAT tim thay trong Entra (khi UPN cu khong ton tai).
+ * Chi update khi gia tri hien tai dung la gia tri SAI; ghi nhat ky thao tac de truy vet.
+ */
+async function sua_upn_ho_so(ma_nv: string, upn_cu: string, upn_moi: string): Promise<void> {
+  await truy_van(
+    `update nguoi_dung nd
+        set email_microsoft = $2
+       from nhan_vien nv
+      where nd.nhan_vien_id = nv.id
+        and nv.ma_nv = $1
+        and (lower(coalesce(nd.email_microsoft, '')) = lower($3)
+             or coalesce(nd.email_microsoft, '') = '')`,
+    [ma_nv, upn_moi, upn_cu],
+  );
+  await truy_van(
+    `update nhan_vien set email = $2
+      where ma_nv = $1 and lower(coalesce(email, '')) = lower($3)`,
+    [ma_nv, upn_moi, upn_cu],
+  );
+  await truy_van(
+    `insert into nhat_ky_thao_tac (nguoi_dung_id, hanh_dong, thuc_the, thuc_the_id, chi_tiet)
+     values (null, 'danh_ba.sua_upn_entra', 'nhan_vien', $1, $2::jsonb)`,
+    [ma_nv, JSON.stringify({ tu: upn_cu, thanh: upn_moi, boi: 'quet_nghi_viec tu dong' })],
+  );
 }
 
 /** Bao HR/admin danh sach tai khoan chua dong. Mot chuong cho ca danh sach, khong moi nguoi mot cai. */

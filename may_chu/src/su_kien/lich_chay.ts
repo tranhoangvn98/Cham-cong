@@ -453,15 +453,20 @@ async function chay_mot_vong(ghi_log: (s: string, ...t: unknown[]) => void): Pro
 
   // ------------------------------------------------------------ quet nguoi da nghi chua khoa
   // MOT LAN MOI NGAY: doi chieu trang thai THAT cua tung tai khoan (Entra) va su kien ERP1 da
-  // gui, de bat ba kieu loi am tham: hop thu tac, ben nhan tra 2xx nhung khong khoa, va su kien
-  // bi danh dau bo qua bang tay. Khong tu sua gi — chi bao dong cho HR.
+  // gui, de bat bon kieu loi am tham: hop thu tac, ben nhan tra 2xx nhung khong khoa, su kien
+  // bi danh dau bo qua bang tay, va UPN luu sai. Thay tai khoan nao con mo / con giay phep thi
+  // TU chan dang nhap + thu hoi phien + rut giay phep (va sua UPN luu sai); chi con lai lop
+  // khong tu sua duoc moi bao chuong cho HR.
   const ma_quet_nghi = `quet_nghi_viec_chua_khoa:${hom_nay}`;
   if (await nhan_viec(ma_quet_nghi)) {
     try {
       const kq = await quet_nghi_viec_chua_khoa();
       await ghi_ket_qua(ma_quet_nghi,
-        `da nghi ${String(kq.so_da_nghi)}, loi ${String(kq.so_loi)}, `
-        + `khong kiem tra duoc ${String(kq.so_khong_kiem_tra_duoc)}`);
+        `da nghi ${String(kq.so_da_nghi)}, tu sua ${String(kq.so_da_tu_sua)}, `
+        + `loi ${String(kq.so_loi)}, khong kiem tra duoc ${String(kq.so_khong_kiem_tra_duoc)}`);
+      if (kq.so_da_tu_sua > 0) {
+        ghi_log(`[lich] nghi viec: da tu chan + rut giay phep ${String(kq.so_da_tu_sua)} tai khoan`);
+      }
       if (kq.so_loi > 0) {
         ghi_log(`[lich] nghi viec: ${String(kq.so_loi)} tai khoan chua khoa du da nghi`);
       }
