@@ -264,6 +264,35 @@ test('OT TQ: khong co lan quet -> van tru gio nghi theo gio Bac Kinh da doi', ()
   assert.equal(kq.phut_ot, 93);
 });
 
+test('OT TQ: KHONG can cu gio khai bao — khai 17:00-18:45 nhung quet ra 19:10 -> 130 phut', () => {
+  const kq = tinh_cong_ngay({
+    ...co_ban(T5, CA_TQ, q(T5, '08:00', '19:10')),
+    lich_nghi_ma: 'tq',
+    lam_them: ot(['17:00', '18:45']),
+  });
+  assert.equal(kq.phut_ot, 130, 'gio tan ca 17:00 -> quet ra 19:10, bo qua moc cuoi 18:45 trong don');
+});
+
+test('OT TQ: khai den 20:30 nhung quet ra 18:45 -> chi 105 phut (theo gio checkout)', () => {
+  const kq = tinh_cong_ngay({
+    ...co_ban(T5, CA_TQ, q(T5, '08:00', '18:45')),
+    lich_nghi_ma: 'tq',
+    lam_them: ot(['18:00', '20:30']),
+  });
+  assert.equal(kq.phut_ot, 105, 'khong tra theo gio khai bao 20:30');
+});
+
+test('OT TQ ngay NGHI (CN voi ca T2-T7): dung moc khai bao, khong co gio tan ca lam moc', () => {
+  const CN = '2026-08-09';
+  const kq = tinh_cong_ngay({
+    ...co_ban(CN, { ...CA_TQ, cac_ngay_lam: [1, 2, 3, 4, 5, 6] }, q(CN, '09:00', '11:00')),
+    lich_nghi_ma: 'tq',
+    lam_them: ot(['09:00', '11:00']),
+  });
+  // Don gio Bac Kinh 09:00-11:00 = 08:00-10:00 gio he thong; quet 09:00-11:00 -> giao 60 phut.
+  assert.equal(kq.phut_ot, 60);
+});
+
 test('nhieu lan quet trong ngay: lay som nhat va muon nhat', () => {
   const kq = tinh_cong_ngay(co_ban(T5, CA_HC, q(T5, '08:00', '12:01', '13:29', '17:02')));
   assert.equal(kq.gio_vao?.getTime(), moc_thoi_gian(T5, '08:00').getTime());

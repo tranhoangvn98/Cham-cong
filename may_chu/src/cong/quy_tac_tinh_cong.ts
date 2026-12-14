@@ -243,6 +243,12 @@ export function khoang_lay_quet(ngay: string, ca_goc: CaLam | null): { tu: Date;
  * chup minh chung CHINH LA bang chung lam viec. Van tru gio nghi trua de khong tra tien cho
  * buoi nghi.
  *
+ * RIENG NHAN SU TRUNG QUOC (YC 14/12/2026): tren NGAY LAM VIEC, so phut tang ca lay THEO GIO
+ * QUET RA THUC TE — tu gio tan ca den lan quet ra cuoi cung — KHONG lay moc gio khai bao trong
+ * don lam can cu (don da duyet chi la dieu kien duoc huong OT). Khai bao lech gio / lech mui gio
+ * khong con lam sai so phut tang ca. Ngay khong lam viec (nghi tuan / ngay le) van dung moc
+ * khai bao, vi khong co "gio tan ca" de lam moc.
+ *
  * TRU GIO NGHI tren dung doan da kep. Voi OT sau gio tan ca thi khong khac gi (17:30-19:00
  * khong cham gio nghi trua), nhung mot don lam them CA NGAY le hay CA NGAY Chu nhat ma khong
  * tru thi thanh tra tien cho 90 phut nghi trua.
@@ -268,8 +274,17 @@ function phut_lam_them_da_duyet(
   ca: CaLam | null,
   lam_them: readonly KhoangLamThem[],
   lich_nghi_ma: string,
+  la_ngay_lam: boolean,
 ): number {
   if (lam_them.length === 0) return 0;
+
+  // Nhan su Trung Quoc tren NGAY LAM VIEC: OT = tu GIO TAN CA den lan QUET RA thuc te. Moc gio
+  // khai bao trong don khong tham gia tinh so phut (don chi la dieu kien duoc huong OT).
+  if (lich_nghi_ma === 'tq' && la_ngay_lam && ca !== null && ra !== null) {
+    const ca_ra = moc_thoi_gian(ngay, ca.gio_ra, ca.qua_dem ? 1 : 0);
+    if (ra.getTime() <= ca_ra.getTime()) return 0;
+    return Math.max(0, so_phut(ca_ra, ra) - phut_nghi_giao(ca_ra, ra, ngay, ca));
+  }
 
   const khoang: { tu: number; den: number }[] = [];
   for (const d of lam_them) {
@@ -376,8 +391,9 @@ export function tinh_cong_ngay(dv: DauVaoTinhCong): KetQuaTinhCong {
   const phut_co_mat = gio_vao !== null && gio_ra !== null ? so_phut(gio_vao, gio_ra) : 0;
 
   // OT cua ngay nay, dung chung cho moi nhanh: chi phan da dang ky VA that su co mat.
+  const la_ngay_lam = dv.ngay_le === null && ngay_lam.includes(thu_trong_tuan(dv.ngay));
   const ot_da_duyet = phut_lam_them_da_duyet(
-    gio_vao, gio_ra, dv.ngay, ca, dv.lam_them, dv.lich_nghi_ma ?? 'vn',
+    gio_vao, gio_ra, dv.ngay, ca, dv.lam_them, dv.lich_nghi_ma ?? 'vn', la_ngay_lam,
   );
 
   // --- Ngoai le MIEN VANG (vd ngay bao): khong quet may -> khong phai vang. ---
