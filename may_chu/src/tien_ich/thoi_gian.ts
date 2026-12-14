@@ -44,6 +44,23 @@ export function moc_thoi_gian(ngay: string, gio: string, cong_ngay = 0): Date {
   );
 }
 
+/**
+ * Moc tuyet doi cua gio nhap theo mui gio BAC KINH (+8).
+ *
+ * Nhan su lam o Trung Quoc (lich nghi le 'tq') nhap gio trong don (tang ca, giai trinh) theo
+ * dong ho Bac Kinh, khong phai mui gio may cham cong (+7). Ham nay doi thang ve moc tuyet doi
+ * de lan quet (moc that) va gio don cung nam tren mot truc thoi gian.
+ */
+export function moc_thoi_gian_bac_kinh(ngay: string, gio: string, cong_ngay = 0): Date {
+  const [y, m, d] = tach_ngay(ngay);
+  const g = /^(\d{1,2}):(\d{2})(?::(\d{2}))?/.exec(gio);
+  if (g === null) throw new Error(`Gio khong hop le (can HH:MM): ${gio}`);
+  return new Date(
+    Date.UTC(y, m - 1, d + cong_ngay, Number(g[1]), Number(g[2]), Number(g[3] ?? '0'))
+    - 8 * 3_600_000,
+  );
+}
+
 /** Cong so ngay vao 'YYYY-MM-DD', tra ve chuoi cung dinh dang. */
 export function cong_ngay(ngay: string, so_ngay: number): string {
   const [y, m, d] = tach_ngay(ngay);

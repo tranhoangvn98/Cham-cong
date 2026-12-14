@@ -274,6 +274,7 @@ export async function tinh_lai_ngay(
 
   const kq = tinh_cong_ngay({
     ngay,
+    lich_nghi_ma: nv.lich_nghi_ma,
     ca,
     quet: quet.map((q) => q.thoi_diem),
     nghi_phep,

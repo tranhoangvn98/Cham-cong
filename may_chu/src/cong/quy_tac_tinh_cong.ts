@@ -19,7 +19,9 @@
 //     (xem duoi).
 //
 // OT KHONG TU SINH TU GIO QUET. Xem `phut_lam_them_da_duyet`.
-import { moc_thoi_gian, phut_giao_nhau, so_phut, thu_trong_tuan } from '../tien_ich/thoi_gian.ts';
+import {
+  moc_thoi_gian, moc_thoi_gian_bac_kinh, phut_giao_nhau, so_phut, thu_trong_tuan,
+} from '../tien_ich/thoi_gian.ts';
 
 /**
  * Khung gio rieng cho MOT thu trong tuan. Dung cho che do lam viec pho bien o Viet Nam:
@@ -101,6 +103,11 @@ export type TrangThaiNgay =
 export interface DauVaoTinhCong {
   /** 'YYYY-MM-DD' */
   ngay: string;
+  /**
+   * Lich nghi le cua noi lam viec ('vn' | 'tq'). Voi 'tq' (nhan su Trung Quoc), gio NGUOI NHAP
+   * trong don (tang ca, giai trinh) la GIO BAC KINH (+8) — xem `moc_gio_nhap`.
+   */
+  lich_nghi_ma?: string;
   ca: CaLam | null;
   /** Cac moc quet HOP LE trong ngay, da sap xep tang dan. */
   quet: Date[];
@@ -243,12 +250,24 @@ export function khoang_lay_quet(ngay: string, ca_goc: CaLam | null): { tu: Date;
  * Cac khoang duoc HOP NHAT truoc khi cong: hai don chong nhau trong cung mot ngay khong duoc
  * tinh hai lan.
  */
+/**
+ * Moc gio do NGUOI NHAP vao don (gio bat dau/ket thuc OT, gio giai trinh): nhan su Trung Quoc
+ * (`lich_nghi_ma = 'tq'`) nhap theo dong ho BAC KINH (+8); cac lich khac theo gio may cham cong
+ * (+7). Doi ve cung mot moc tuyet doi truoc khi so voi lan quet that.
+ */
+function moc_gio_nhap(ngay: string, gio: string, cong_ngay: number, lich_nghi_ma: string): Date {
+  return lich_nghi_ma === 'tq'
+    ? moc_thoi_gian_bac_kinh(ngay, gio, cong_ngay)
+    : moc_thoi_gian(ngay, gio, cong_ngay);
+}
+
 function phut_lam_them_da_duyet(
   vao: Date | null,
   ra: Date | null,
   ngay: string,
   ca: CaLam | null,
   lam_them: readonly KhoangLamThem[],
+  lich_nghi_ma: string,
 ): number {
   if (lam_them.length === 0) return 0;
 
@@ -257,8 +276,8 @@ function phut_lam_them_da_duyet(
     // Ca qua dem: khoang dang ky nam truoc gio vao ca thi thuoc ngay hom sau — cung quy uoc
     // voi `phut_nghi_giao`.
     const cong_ngay = ca !== null && ca.qua_dem && d.gio_bat_dau < ca.gio_vao ? 1 : 0;
-    const tu = moc_thoi_gian(ngay, d.gio_bat_dau, cong_ngay).getTime();
-    const den = moc_thoi_gian(ngay, d.gio_ket_thuc, cong_ngay).getTime();
+    const tu = moc_gio_nhap(ngay, d.gio_bat_dau, cong_ngay, lich_nghi_ma).getTime();
+    const den = moc_gio_nhap(ngay, d.gio_ket_thuc, cong_ngay, lich_nghi_ma).getTime();
     if (den > tu) khoang.push({ tu, den });
   }
   if (khoang.length === 0) return 0;
@@ -334,12 +353,12 @@ export function tinh_cong_ngay(dv: DauVaoTinhCong): KetQuaTinhCong {
     const gt = dv.giai_trinh;
     let ap_giai_trinh = false;
     if (gt.gio_vao_de_xuat !== null) {
-      gio_vao = moc_thoi_gian(dv.ngay, gt.gio_vao_de_xuat);
+      gio_vao = moc_gio_nhap(dv.ngay, gt.gio_vao_de_xuat, 0, dv.lich_nghi_ma ?? 'vn');
       ap_giai_trinh = true;
     }
     if (gt.gio_ra_de_xuat !== null) {
       const cong_ngay_ra = ca !== null && ca.qua_dem ? 1 : 0;
-      gio_ra = moc_thoi_gian(dv.ngay, gt.gio_ra_de_xuat, cong_ngay_ra);
+      gio_ra = moc_gio_nhap(dv.ngay, gt.gio_ra_de_xuat, cong_ngay_ra, dv.lich_nghi_ma ?? 'vn');
       ap_giai_trinh = true;
     }
     // Don giai trinh DA DUYET la LOGIC he thong, tai lap duoc khi tinh lai — KHONG phai sua tay.
@@ -357,7 +376,9 @@ export function tinh_cong_ngay(dv: DauVaoTinhCong): KetQuaTinhCong {
   const phut_co_mat = gio_vao !== null && gio_ra !== null ? so_phut(gio_vao, gio_ra) : 0;
 
   // OT cua ngay nay, dung chung cho moi nhanh: chi phan da dang ky VA that su co mat.
-  const ot_da_duyet = phut_lam_them_da_duyet(gio_vao, gio_ra, dv.ngay, ca, dv.lam_them);
+  const ot_da_duyet = phut_lam_them_da_duyet(
+    gio_vao, gio_ra, dv.ngay, ca, dv.lam_them, dv.lich_nghi_ma ?? 'vn',
+  );
 
   // --- Ngoai le MIEN VANG (vd ngay bao): khong quet may -> khong phai vang. ---
   // Duoc tinh 1 cong va khong bi tru phep. Dat TRUOC nhanh nghi phep de mot don phep trum

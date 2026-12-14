@@ -219,6 +219,51 @@ test('OT: khong quet nhung dang ky ngoai gio nghi trua thi khong tru gi', () => 
   assert.equal(kq.phut_ot, 240);
 });
 
+// ----------------------------------------------------------------------------------
+// NHAN SU TRUNG QUOC (lich nghi le 'tq'): gio nhap trong don la GIO BAC KINH (+8),
+// con lan quet / moc he thong la mui gio may cham cong (+7). Don 18:00-19:33 Bac Kinh
+// phai doi ve 17:00-18:33 gio he thong truoc khi giao voi thoi gian co mat.
+// ----------------------------------------------------------------------------------
+const CA_TQ = {
+  gio_vao: '08:00', gio_ra: '17:00',
+  nghi_tu: '11:00', nghi_den: '12:30',
+  dung_sai_muon_phut: 5, dung_sai_som_phut: 5, nguong_ot_phut: 30,
+  qua_dem: false, phut_du_cong: 420, cac_ngay_lam: [0, 1, 2, 3, 4, 5, 6],
+} satisfies CaLam;
+
+test('OT TQ: don ghi gio Bac Kinh 18:00-19:33, quet ra 18:33 he thong -> 93 phut (khong phai 33)', () => {
+  // So lieu that cua Van Anh 12/11/2026: quet 07:55:42 - 18:33:24 (gio he thong +7);
+  // tren tab TQ hien thi 08:55:42 - 19:33:24 gio Bac Kinh.
+  const kq = tinh_cong_ngay({
+    ...co_ban(T5, CA_TQ, q(T5, '07:55:42', '18:33:24')),
+    lich_nghi_ma: 'tq',
+    lam_them: ot(['18:00', '19:33']),
+  });
+  assert.equal(kq.trang_thai, 'co_mat');
+  assert.equal(kq.phut_ot, 93, '17:00 -> 18:33:24 gio he thong = 93 phut 24 giay');
+});
+
+test('OT TQ: cung don do nhung KHONG co lich tq -> van tinh 33 phut (logic VN khong doi)', () => {
+  const kq = tinh_cong_ngay({
+    ...co_ban(T5, CA_TQ, q(T5, '07:55:42', '18:33:24')),
+    lich_nghi_ma: 'vn',
+    lam_them: ot(['18:00', '19:33']),
+  });
+  assert.equal(kq.phut_ot, 33, '18:00 -> 18:33:24 gio he thong');
+});
+
+test('OT TQ: khong co lan quet -> van tru gio nghi theo gio Bac Kinh da doi', () => {
+  // Ca ngay nghi le, khong quet: tinh theo gio dang ky (17:00-18:33 gio he thong) = 93 phut.
+  const kq = tinh_cong_ngay({
+    ...co_ban(T5, CA_TQ, []),
+    lich_nghi_ma: 'tq',
+    ngay_le: { huong_luong: true },
+    lam_them: ot(['18:00', '19:33']),
+  });
+  assert.equal(kq.trang_thai, 'ngay_le');
+  assert.equal(kq.phut_ot, 93);
+});
+
 test('nhieu lan quet trong ngay: lay som nhat va muon nhat', () => {
   const kq = tinh_cong_ngay(co_ban(T5, CA_HC, q(T5, '08:00', '12:01', '13:29', '17:02')));
   assert.equal(kq.gio_vao?.getTime(), moc_thoi_gian(T5, '08:00').getTime());
